@@ -107,7 +107,7 @@ try {
   .cal-wrap { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 10px 6px 12px; margin-bottom: 12px; touch-action: pan-y; }
   .cal-controls { position: sticky; top: 0; z-index: 40; background: var(--bg);
     margin: -10px -6px 6px; display: flex; align-items: center; justify-content: space-between; padding: 7px 8px; gap: 6px; border-radius: var(--radius) var(--radius) 0 0; }
-  .filter-count.on { display:inline-block; font-size:9.5px; font-weight:700; background:var(--mint); color:#fff; border-radius:7px; padding:0 4px; margin-left:2px; line-height:1.5; }
+  .filter-count.on { display:inline-block; font-size:9.5px; font-weight:700; background:#0B7F5E; color:#fff; border-radius:7px; padding:0 5px; margin-left:2px; line-height:1.55; letter-spacing:.02em; }
   .cal-nav { display: flex; align-items: center; gap: 6px; }
   .cal-nav button { background: none; border: 1.5px solid var(--border); border-radius: 7px; width: 30px; height: 30px; cursor: pointer; font-size: 14px; }
   .cal-title { font-weight: 700; font-size: 15px; min-width: 96px; text-align: center; cursor: pointer; padding: 4px 6px; border-radius: 8px; }
@@ -204,8 +204,9 @@ try {
   .cal-amount { font-family: 'DM Mono'; font-size: 8px; color: var(--text-secondary); line-height: 1.2; margin-top: auto; }
   .cal-bands { display: grid; grid-template-columns: repeat(7,1fr); gap: 2px 0; padding: 0 1px 3px; }
   .cal-band { height: 15px; border-radius: 4px; font-size: 9px; line-height: 15px; padding: 0 4px; white-space: nowrap; overflow: hidden; color: rgba(0,0,0,0.65); font-weight: 600; cursor: pointer; }
-  .cal-band.cont-l { border-top-left-radius: 0; border-bottom-left-radius: 0; }
-  .cal-band.cont-r { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+  .cal-band { margin: 0 1.5px; }
+  .cal-band.cont-l { border-top-left-radius: 0; border-bottom-left-radius: 0; margin-left: 0; }
+  .cal-band.cont-r { border-top-right-radius: 0; border-bottom-right-radius: 0; margin-right: 0; }
   .cal-week-row { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 11px; background: #FAFBFC; cursor: pointer; margin-bottom: 6px; }
   .cal-week-row.today { border: 1.5px solid var(--mint); }
   .cal-week-date { width: 42px; text-align: center; flex-shrink: 0; }
@@ -285,6 +286,10 @@ try {
   .color-picker { display: flex; gap: 8px; flex-wrap: wrap; }
   .color-opt { width: 30px; height: 30px; border-radius: 9px; cursor: pointer; border: 2.5px solid transparent; }
   .color-opt.sel { border-color: var(--navy); }
+  .color-opt.color-add { display:flex; align-items:center; justify-content:center; background:var(--bg); border:1.5px dashed var(--border); color:var(--text-secondary); font-size:16px; position:relative; overflow:hidden; }
+  .color-opt input[type=color] { position:absolute; inset:0; opacity:0; width:100%; height:100%; cursor:pointer; border:0; padding:0; }
+  .color-opt.pal-item { position:relative; }
+  .pal-del { position:absolute; top:-6px; right:-6px; width:16px; height:16px; border-radius:50%; background:#fff; border:1px solid var(--border); font-size:9px; line-height:14px; text-align:center; color:var(--text-secondary); z-index:2; }
   .pat-row { background: var(--bg); border-radius: 10px; padding: 10px; margin-bottom: 8px; }
   .pat-row-head { display: flex; gap: 8px; margin-bottom: 8px; }
   .pat-row-head input { flex: 1; }
@@ -837,6 +842,7 @@ try {
               <div class="seg-btn" data-cd="text" onclick="setCalDisplay('text',this)">文字</div>
               <div class="seg-btn" data-cd="both" onclick="setCalDisplay('both',this)">両方</div>
             </div></div>
+          <div style="padding:10px 0;border-bottom:1px solid var(--border)"><div style="font-size:13.5px;margin-bottom:8px">選べる色（予定・仕事・カテゴリなど）</div><div id="palette-settings"></div></div>
           <div class="settings-row"><span>月表示で1日に出す数<br><span style="font-size:10.5px;color:var(--text-secondary)">超えた分は「+数」。帯（期間の予定）は別</span></span>
             <select id="cal-maxitems" onchange="state.settings.calMaxItems=+this.value;save();renderAll()" style="width:auto">
               <option value="0">おまかせ</option><option value="2">2件</option><option value="3">3件</option><option value="4">4件</option><option value="5">5件</option><option value="99">すべて</option>
@@ -917,7 +923,7 @@ try {
           <div class="settings-row"><span>ID参照チェック（開発用）</span><button class="btn btn-ghost btn-sm" onclick="runIdDiagnostics(true)">実行</button></div>
         </div>
         <div style="text-align:center;font-size:10.5px;color:var(--text-secondary);padding:6px 0 14px;">
-          FinanceManager <span id="ver-footer">v68</span> / schema <span id="schema-footer">33</span> / 祝日データ 2025–2028
+          FinanceManager <span id="ver-footer">v69</span> / schema <span id="schema-footer">33</span> / 祝日データ 2025–2028
           <div id="vp-info" style="margin-top:2px;opacity:.7"></div>
         </div>
       </div>
@@ -1186,7 +1192,8 @@ try {
 </div></div>
 
 <div class="modal-overlay" id="modal-money"><div class="modal">
-  <div class="modal-handle-zone"><div class="modal-handle"></div></div><div class="modal-title" id="money-modal-title">お金の記録</div>
+  <div class="modal-handle-zone"><div class="modal-handle"></div></div><div style="display:flex;align-items:center;gap:8px"><div class="modal-title" id="money-modal-title" style="flex:1">お金の記録</div>
+    <button class="btn btn-ghost btn-sm" id="mny-copy-top" style="display:none" onclick="copyMoneyRec()">コピー</button></div>
   <div class="form-grid">
     <div class="form-group"><label>カテゴリ</label>
       <select id="mny-cat" onchange="onMoneyCatChange()"></select>
@@ -1260,7 +1267,7 @@ try {
     <div class="form-group" id="mny-due-row"><label>支払期限・引落日（任意）</label><input type="date" id="mny-due">
       <div class="field-note" id="mny-due-note">期限を設定すると、カレンダーに期限マークが表示されます。</div></div>
     <div class="form-group" id="mny-wallet-row"><label id="mny-wallet-label">支払方法・引落先</label>
-      <select id="mny-wallet"></select>
+      <select id="mny-wallet" onchange="onMoneyWalletChange()"></select>
       <div class="field-note" id="mny-wallet-note">どこから引き落とされるかを記録します。</div></div>
     <div class="form-group" id="mny-holrule-row"><label>引落日が土日祝のとき</label>
       <select id="mny-holrule">
@@ -1280,7 +1287,7 @@ try {
         <div class="seg-btn" data-mpaid="1" onclick="setMoneyPaid(true,this)">支払済</div>
       </div></div>
     <div class="form-group" id="mny-paiddate-row" style="display:none"><label>支払った日</label><input type="date" id="mny-paiddate">
-      <div class="field-note">支払済にすると、期限日ではなくこの日に表示されます（期限も併記）。</div></div>
+      <div class="field-note">「支払期限」を入れた記録だけに関係します：支払済にすると、カレンダーでは期限日ではなく<b>この「支払った日」</b>に出ます（期限日も一緒に表示）。期限を入れていない記録（習い事をその日に払った等）は、上の日付のまま出ます。</div></div>
     <div class="form-group"><label>メモ</label><textarea id="mny-memo" class="memo-area" rows="3" placeholder="内容の補足・注意点など"></textarea></div>
   </div>
   <div class="form-actions">
@@ -2375,7 +2382,7 @@ try {
      v34/v35 は本体が1つのブロックだったため、最上位の例外で画面が空・全ボタン無反応・
      バージョン表示が初期値のまま、という復旧不能な状態になった。 -->
 <script>
-window.APP_BOOT_VERSION = '68';
+window.APP_BOOT_VERSION = '69';
 // v49: iOS ホーム画面アプリの高さ補正
 // ステータスバー透過（black-translucent）で起動すると、iOS が画面の高さをステータスバー分だけ短く報告し、
 // フッターが持ち上がって下に白い帯ができることがある。画面の実寸（screen）を使って高さを決める。
@@ -2460,7 +2467,7 @@ window.addEventListener('orientationchange', function(){ setTimeout(window.fixVi
 // ════════════════════════════════════════════════
 //  FinanceManager v4 (schema 3)
 // ════════════════════════════════════════════════
-const APP_VERSION = '68';
+const APP_VERSION = '69';
 const SCHEMA_VERSION = 33;
 const STORAGE_KEY = 'financeManager';
 
@@ -4112,11 +4119,11 @@ function renderCalMonth() {
         contentHTML = `<div class="cal-stamps">${shown.map(x=>`<span style="${itemOpacity(x)}">${stampHTML(x.stamp)}</span>`).join('')}${items.length>maxItems?`<span class="cal-more">+${items.length-maxItems}</span>`:''}</div>`;
       } else if (mode==='text') {
         contentHTML = `<div class="cal-texts">${shown.map(x=>
-          `<div class="cal-text" style="background:${x.color||PALETTE[5]};${itemOpacity(x)}">${escapeHTML(calLabel(x.short, x.label))}</div>`).join('')}
+          `<div class="cal-text" style="${bgColorStyle(x.color||PALETTE[5])}${itemOpacity(x)}">${escapeHTML(calLabel(x.short, x.label))}</div>`).join('')}
           ${items.length>maxItems?`<span class="cal-more">+${items.length-maxItems}</span>`:''}</div>`;
       } else {
         contentHTML = `<div class="cal-texts">${shown.map(x=>
-          `<div class="cal-text cal-text-row" style="background:${x.color||PALETTE[5]};${itemOpacity(x)}">${stampHTML(x.stamp)}<span style="overflow:hidden">${escapeHTML(calLabel(x.short, x.label))}</span></div>`).join('')}
+          `<div class="cal-text cal-text-row" style="${bgColorStyle(x.color||PALETTE[5])}${itemOpacity(x)}">${stampHTML(x.stamp)}<span style="overflow:hidden">${escapeHTML(calLabel(x.short, x.label))}</span></div>`).join('')}
           ${items.length>maxItems?`<span class="cal-more">+${items.length-maxItems}</span>`:''}</div>`;
       }
       let amtLines = '';
@@ -4164,6 +4171,7 @@ function renderCalMonth() {
         el.style.gridColumn = (sIdx+1)+' / '+(eIdx+2);
         el.style.gridRow = String(lane+1);
         el.style.background = b.color||PALETTE[0];
+        { const t = textOnColor(b.color); if (t) el.style.color = t; }
         // スタンプ（絵文字）を名前の前に（v67）
         el.innerHTML = (b.stamp ? `<span class="band-st">${stampHTML(b.stamp)}</span>` : '') + escapeHTML(b.short || b.title);
         // タップした日の詳細を開く（v68）。v67までは案件の開始日が開いていた
@@ -4446,7 +4454,7 @@ function renderCalWeek() {
       const rec = b.recId ? state.records.find(r=>r.id===b.recId) : null;
       const a = (rec && recBaseDate(rec)===ds) ? weekItemAmount({kind:'record', ref:rec, amount:rec.amount}, ds) : null;
       const title = (useShort && b.short) ? b.short : b.title;
-      return `<div class="wk-band ${cls}" style="background:${b.color||PALETTE[0]}">
+      return `<div class="wk-band ${cls}" style="${bgColorStyle(b.color||PALETTE[0])}">
         <span class="edge">${edge}</span>${b.stamp?`<span class="band-st">${stampHTML(b.stamp)}</span>`:''}<span class="wk-band-title">${escapeHTML(title)}</span>
         ${isStart?'<span class="edge">開始</span>':''}${isEnd?'<span class="edge">終了</span>':''}
         ${a?`<span class="wk-amt" style="color:${a.color}">${a.text}</span>`:''}</div>`;
@@ -4606,7 +4614,8 @@ function showDayDetail(ds) {
         : (x.ref.repeat==='monthly'
           ? `<button class="btn ${x.unfixed?'btn-todo':'btn-ghost'} btn-sm" onclick="closeModal('modal-day');openMoneyOccur('${x.ref.id}','${ds}')">${x.unfixed?'金額入力':'この回'}</button>
              <button class="btn btn-ghost btn-sm" onclick="closeModal('modal-day');openMoneyModal(null,null,'${x.ref.id}')">編集</button>`
-          : `<button class="btn btn-ghost btn-sm" onclick="closeModal('modal-day');openMoneyModal(null,null,'${x.ref.id}')">編集</button>`);
+          : `${(x.ref.sourceRecId||x.ref.redeemSourceId||x.ref.cardId)?'':`<button class="btn btn-ghost btn-sm" onclick="closeModal('modal-day');copyMoneyRecById('${x.ref.id}')">コピー</button>`}
+             <button class="btn btn-ghost btn-sm" onclick="closeModal('modal-day');openMoneyModal(null,null,'${x.ref.id}')">編集</button>`);
       else if (x.kind==='charge') btn = `<button class="btn btn-ghost btn-sm" onclick="closeModal('modal-day');openChargeModal(null,'${x.ref.id}')">編集</button>`;
       else if (x.kind==='tax') btn = x.paid
         ? `<button class="btn btn-ghost btn-sm" onclick="closeModal('modal-day');openTaxModal('${x.ref.id}')">編集</button>`
@@ -4649,7 +4658,7 @@ function charWidth(ch) {
 const FILTER_DEFS = [
   { key:'work',   label:'💼 仕事の収入・勤務' },
   { key:'money',  label:'💰 お金・ポイント' },
-  { key:'reward', label:'✨ カードのポイント還元（自動）' },
+  { key:'reward', label:'✨ 自動のポイント還元・充当（カード・税金）' },
   { key:'tax',    label:'🧾 税金・保険・年金' },
   { key:'card',   label:'💳 クレカ引落' },
   { key:'charge', label:'🪙 チャージ（ポイ活）' },
@@ -4677,7 +4686,9 @@ function filterKeyOf(kind) {
 }
 // 1件ごとのフィルタキー（v68：カード利用から自動で作るポイント還元は別に切り替え）
 function filterKeyOfItem(x) {
-  if (x.kind==='money' && x.ref && x.ref.sourceRecId) return 'reward';
+  // v69：税金の還元・カードのポイント充当もまとめて
+  if (x.kind==='money' && x.ref && (x.ref.sourceRecId || x.ref.redeemSourceId)) return 'reward';
+  if (x.kind==='taxpoint') return 'reward';
   return filterKeyOf(x.kind);
 }
 function applyFilter(items) {
@@ -5702,10 +5713,59 @@ function renderStampArea(areaId, current, onPick) {
   });
   if (isEmojiMode) drawEmoji(); else drawSvg();
 }
+// カレンダー等で選べる色（v69）：設定で追加・削除・編集できる。既定は旧8色＋淡い色・濃い色
+const DEFAULT_CAL_PALETTE = PALETTE.concat([
+  '#FFB8B8','#FDC8A8','#F6D592','#FDE88A','#FFFF8A','#DDFFB0','#C4EE9A','#AEEED4','#A0F0F5','#A0E2FF',
+  '#A8CBF5','#BFBFFF','#DCC0FA','#FBBEFF','#FFB2DA',
+  '#E55353','#FA8C40','#F3B95B','#F8D43A','#FFF01F','#A8C64B','#6FB774','#4E9F8E','#5CE1E6','#38C8FA',
+  '#62A1DE','#8888D8','#AB6CD2','#F785E8','#FF82B4','#555555','#B3B3B3']);
+function calPalette() {
+  const p = state.settings.calPalette;
+  return (Array.isArray(p) && p.length) ? p : DEFAULT_CAL_PALETTE;
+}
+// 背景色に合わせた文字色（濃い色なら白）
+function textOnColor(c) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(c||'').trim()); if (!m) return '';
+  const n = parseInt(m[1],16), r=(n>>16)&255, g=(n>>8)&255, b=n&255;
+  const L = (0.299*r + 0.587*g + 0.114*b)/255;
+  return L < 0.6 ? '#fff' : '';
+}
+function bgColorStyle(c) { const t = textOnColor(c); return `background:${c};${t?`color:${t};`:''}`; }
 function renderColorPicker(elId, sel, onPick) {
   const el=document.getElementById(elId);
-  el.innerHTML = PALETTE.map(c=>`<div class="color-opt ${c===sel?'sel':''}" style="background:${c}" data-c="${c}"></div>`).join('');
-  el.querySelectorAll('.color-opt').forEach(o=>o.onclick=()=>onPick(o.dataset.c));
+  const pal = calPalette().slice();
+  if (sel && !pal.some(c=>c.toLowerCase()===String(sel).toLowerCase())) pal.unshift(sel);   // 今の色が一覧に無くても選択状態で見せる
+  el.innerHTML = pal.map(c=>`<div class="color-opt ${c===sel?'sel':''}" style="background:${c}" data-c="${c}"></div>`).join('')
+    + `<label class="color-opt color-add" title="色を追加">＋<input type="color" value="${sel&&/^#[0-9a-f]{6}$/i.test(sel)?sel:'#88ccff'}"></label>`;
+  el.querySelectorAll('.color-opt[data-c]').forEach(o=>o.onclick=()=>onPick(o.dataset.c));
+  const inp = el.querySelector('.color-add input');
+  inp.onchange = ()=>{ const c = inp.value.toUpperCase(); addCalColor(c); onPick(c); };
+}
+function addCalColor(c) {
+  const p = calPalette().slice();
+  if (!p.some(x=>x.toLowerCase()===c.toLowerCase())) { p.push(c); state.settings.calPalette = p; save(); }
+}
+// 設定 → 表示 → 選べる色（v69）
+let palEditIdx = -1;
+function renderPaletteSettings() {
+  const el = document.getElementById('palette-settings'); if (!el) return;
+  const pal = calPalette();
+  el.innerHTML = `<div class="color-picker">` + pal.map((c,i)=>`<label class="color-opt pal-item" style="background:${c}" title="タップで編集">
+        <input type="color" value="${/^#[0-9a-f]{6}$/i.test(c)?c:'#cccccc'}" data-i="${i}">
+        <span class="pal-del" data-i="${i}">✕</span></label>`).join('')
+    + `<label class="color-opt color-add">＋<input type="color" value="#88ccff" id="pal-add-input"></label></div>
+    <div style="display:flex;gap:8px;margin-top:10px;align-items:center">
+      <span style="font-size:11px;color:var(--text-secondary);flex:1">色をタップで変更、✕で削除、＋で追加。使っている色を消しても、その予定などの色は変わりません。</span>
+      <button class="btn btn-ghost btn-sm" onclick="resetCalPalette()">標準に戻す</button></div>`;
+  el.querySelectorAll('.pal-item input').forEach(inp=>inp.onchange=()=>{
+    const p = calPalette().slice(); p[+inp.dataset.i] = inp.value.toUpperCase(); state.settings.calPalette = p; save(); renderPaletteSettings(); });
+  el.querySelectorAll('.pal-del').forEach(x=>x.onclick=(e)=>{ e.preventDefault(); e.stopPropagation();
+    const p = calPalette().slice(); if (p.length<=1) return; p.splice(+x.dataset.i,1); state.settings.calPalette = p; save(); renderPaletteSettings(); });
+  document.getElementById('pal-add-input').onchange = (e)=>{ addCalColor(e.target.value.toUpperCase()); renderPaletteSettings(); };
+}
+function resetCalPalette() {
+  confirmAction('標準の色に戻す', '選べる色の一覧を標準の40色に戻します（予定などに付けた色は変わりません）。', '戻す', ()=>{
+    delete state.settings.calPalette; save(); renderPaletteSettings(); });
 }
 
 // ── event modal ──
@@ -6670,6 +6730,7 @@ function syncSettingsUI(){
   document.querySelectorAll('.seg-btn[data-af]').forEach(b=>b.classList.toggle('active', b.dataset.af===state.settings.amountFormat));
   document.querySelectorAll('.seg-btn[data-cd]').forEach(b=>b.classList.toggle('active', b.dataset.cd===state.settings.calDisplay));
   { const mi = document.getElementById('cal-maxitems'); if (mi) mi.value = String(state.settings.calMaxItems||0); }
+  renderPaletteSettings();
   document.querySelectorAll('.seg-btn[data-wn]').forEach(b=>b.classList.toggle('active', b.dataset.wn===(state.settings.weekName||'full')));
   document.querySelectorAll('.seg-btn[data-sb]').forEach(b=>b.classList.toggle('active', b.dataset.sb===(state.settings.statusBarColor||'header')));
   { const hp = state.settings.headerPad ?? 10; const r = document.getElementById('hdr-pad'); if (r) r.value = hp;
@@ -6968,14 +7029,22 @@ function onPointTypeChange() {
   const cat = moneyCatById(document.getElementById('mny-cat').value);
   row.style.display = (p && p.limited && cat && cat.type==='point') ? '' : 'none';
 }
+// 「土日祝のとき」はカード・銀行口座を選んだときだけ出す（v69）
+function onMoneyWalletChange() {
+  const v = (document.getElementById('mny-wallet')||{}).value || '';
+  const w = (v && v!=='__cash') ? walletById(v) : null;
+  const row = document.getElementById('mny-holrule-row');
+  if (row) row.style.display = (w && (w.type==='card' || w.type==='bank')) ? '' : 'none';
+}
 function onMoneyCatChange() {
   const cat = moneyCatById(document.getElementById('mny-cat').value);
   // 入金・受取のときはラベルを受取向けに変える
   const isIncomeCat = cat && cat.type==='income';
   const walLbl = document.querySelector('#mny-wallet-row label') || document.querySelector('#mny-wallet-row > label');
-  if (walLbl) walLbl.textContent = isIncomeCat ? '入金先（口座）' : '引落先（金融機関・カード）';
+  if (walLbl) walLbl.textContent = isIncomeCat ? '受取方法・入金先' : '支払方法・引落先';
   const walNote = document.getElementById('mny-wallet-note');
-  if (walNote) walNote.textContent = isIncomeCat ? 'どこに入金されるかを記録します。' : 'どこから引き落とされるかを記録します。';
+  if (walNote) walNote.textContent = isIncomeCat ? '現金で受け取ったか、どの口座に入金されるかを記録します。' : '現金で払ったか、どのカード・口座から引き落とされるかを記録します。';
+  onMoneyWalletChange();
   const holLbl = document.querySelector('#mny-holrule-row label');
   if (holLbl) holLbl.textContent = isIncomeCat ? '入金日が土日祝のとき' : '引落日が土日祝のとき';
   const dueLbl = document.querySelector('#mny-due-row label');
@@ -7050,8 +7119,10 @@ function openMoneyModal(catId, ds, recId) {
   { const wsel = document.getElementById('mny-wallet');
     const o = document.createElement('option'); o.value='__cash'; o.textContent='💴 現金';
     wsel.insertBefore(o, wsel.firstElementChild ? wsel.firstElementChild.nextSibling : null);
-    if (m && m.payCash) wsel.value='__cash'; }
+    if (m && m.payCash) wsel.value='__cash';
+    onMoneyWalletChange(); }
   document.getElementById('mny-copy-btn').style.display = m ? '' : 'none';
+  document.getElementById('mny-copy-top').style.display = m ? '' : 'none';
   document.getElementById('mny-holrule').value = m?(m.dueHolidayRule||'none'):'none';
   moneyAutoCheck = m?!!m.autoCheck:false;
   const autoBtn = document.querySelector(`#modal-money .seg-btn[data-mauto="${moneyAutoCheck?1:0}"]`);
@@ -7168,10 +7239,12 @@ function copyMoneyRec() {
   document.getElementById('money-modal-title').textContent = 'コピーして記録';
   document.getElementById('mny-delete-btn').style.display = 'none';
   document.getElementById('mny-copy-btn').style.display = 'none';
+  document.getElementById('mny-copy-top').style.display = 'none';
   if (moneyRepeat==='once') { const d = document.getElementById('mny-date'); d.value = ''; setTimeout(()=>d.focus(), 50); }
   moneyPaid = false;
   showToast('日付を選んで保存してください');
 }
+function copyMoneyRecById(id) { openMoneyModal(null,null,id); copyMoneyRec(); }
 function deleteMoneyRec() {
   if (!moneyEditing) return;
   const t = moneyEditing;
@@ -11043,6 +11116,23 @@ function moveLend(id, dir) {
 // 差額 > 0 … 相手から受け取る / 差額 < 0 … 相手に返す
 let lendPersonCur = '', lendPersonRows = [];
 function lendKey(who){ return String(who||'').trim(); }
+// これまでの立て替えのうち、相手の名前がメンバーの名前と同じもの（v69）
+function lendLinkCandidates() {
+  if (state.members.length<2) return [];
+  return state.lends.filter(l=>{
+    if (l.whoMemberId) return false;
+    const m = state.members.find(mm=>lendKey(mm.name)===lendKey(l.who));
+    return m && m.id !== (l.memberId || selfMemberId());
+  });
+}
+function linkLendsToMembers() {
+  const c = lendLinkCandidates();
+  if (!c.length) return;
+  confirmAction('メンバーにつなぐ', `${c.length}件の立て替えの相手を、同じ名前のメンバーにつなぎます。つないだ相手の一覧には逆向き（立て替えた⇔立て替えてもらった）で出ます。`, 'つなぐ', ()=>{
+    c.forEach(l=>{ const m = state.members.find(mm=>lendKey(mm.name)===lendKey(l.who)); if (m) l.whoMemberId = m.id; });
+    save(); renderAll(); showToast(`${c.length}件をつなぎました ✓`);
+  });
+}
 function lendPersonSummary() {
   const map = new Map();
   lendsForView().filter(l=>!l.settled).forEach(l=>{
@@ -11123,6 +11213,10 @@ function renderLendList() {
       <div style="font-size:10.5px;color:var(--text-secondary)">借りている</div>
       <div class="mono" style="font-size:15px;font-weight:600;color:${state.settings.colorExpense}">${fmt(borSum)}</div></div>
   </div>`;
+  // 名前がメンバーと同じで、まだメンバーにつないでいない記録（v69）
+  const linkN = lendLinkCandidates().length;
+  if (linkN) html += `<div class="info-box" style="margin-bottom:10px;font-size:12px">相手の名前がメンバーと同じ記録が <b>${linkN}件</b> あります。
+      <button class="btn btn-ghost btn-sm" style="margin-top:6px" onclick="linkLendsToMembers()">まとめてメンバーにつなぐ</button></div>`;
   // 相手ごとの集計（v49）：2件以上ある相手、または貸し借り両方ある相手がいるときに表示
   const persons = lendPersonRows = lendPersonSummary();
   if (persons.some(g=>g.count>=2)) {
