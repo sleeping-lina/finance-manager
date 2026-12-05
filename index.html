@@ -91,6 +91,12 @@ try {
   .btn-ghost { background: #fff; border: 1.5px solid var(--border); color: var(--text-primary); }
   /* v66：ボタンの色分け
      緑（btn-primary）…記録する・追加する ／ オレンジ（btn-todo）…これから入力が必要 ／ 青（btn-view）…明細を見る */
+  /* v68：状態のタグ（なし＝グレー青／未受取・未払い＝オレンジ枠／済＝緑） */
+  .tag { display:inline-block; padding:1px 8px; border-radius:9px; font-size:11px; font-weight:600; line-height:1.6; white-space:nowrap; }
+  .tag-none { background:#EEF1F6; color:#6B7A93; }
+  .tag-unpaid { background:#FFF3E0; color:#C46A00; border:1px solid #F5C27A; }
+  .tag-paid { background:#E9FBF4; color:#12805F; }
+  .st-empty { display:flex; justify-content:space-between; align-items:center; padding:7px 10px 7px 22px; font-size:13px; color:var(--text-secondary); }
   .btn-todo { background: #F39C12; color: #fff; border: 1.5px solid #F39C12; font-weight: 600; }
   .btn-view { background: #EAF2FD; color: #2563B0; border: 1.5px solid #C9DCF5; }
   .btn-danger { background: #FFF0F3; color: #E53E3E; border: 1px solid #FFC5C5; }
@@ -100,14 +106,15 @@ try {
   .card-title { font-weight: 700; font-size: 14px; margin-bottom: 12px; }
   .cal-wrap { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 10px 6px 12px; margin-bottom: 12px; touch-action: pan-y; }
   .cal-controls { position: sticky; top: 0; z-index: 40; background: var(--bg);
-    padding: 8px 0; margin: -8px 0 4px; display: flex; align-items: center; justify-content: space-between; padding: 2px 6px 8px; gap: 6px; }
+    margin: -10px -6px 6px; display: flex; align-items: center; justify-content: space-between; padding: 7px 8px; gap: 6px; border-radius: var(--radius) var(--radius) 0 0; }
+  .filter-count.on { display:inline-block; font-size:9.5px; font-weight:700; background:var(--mint); color:#fff; border-radius:7px; padding:0 4px; margin-left:2px; line-height:1.5; }
   .cal-nav { display: flex; align-items: center; gap: 6px; }
   .cal-nav button { background: none; border: 1.5px solid var(--border); border-radius: 7px; width: 30px; height: 30px; cursor: pointer; font-size: 14px; }
   .cal-title { font-weight: 700; font-size: 15px; min-width: 96px; text-align: center; cursor: pointer; padding: 4px 6px; border-radius: 8px; }
   .cal-title:active { background: var(--bg); }
   .cal-title::after { content: ' ▾'; font-size: 10px; color: var(--text-secondary); }
   .cal-switch { display: flex; gap: 2px; background: var(--bg); border-radius: 8px; padding: 3px; }
-  .cal-switch-btn { padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 11.5px; color: var(--text-secondary); user-select: none; }
+  .cal-switch-btn { white-space: nowrap; flex-shrink: 0; padding: 5px 9px; border-radius: 6px; cursor: pointer; font-size: 11.5px; color: var(--text-secondary); user-select: none; }
   .cal-switch-btn.active { background: #fff; color: var(--text-primary); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
   .today-btn { font-size: 11px; color: var(--mint-dim); background: none; border: none; cursor: pointer; font-weight: 600; padding: 4px 2px; }
   .cal-header { display: grid; grid-template-columns: repeat(7,1fr); text-align: center; }
@@ -830,6 +837,10 @@ try {
               <div class="seg-btn" data-cd="text" onclick="setCalDisplay('text',this)">文字</div>
               <div class="seg-btn" data-cd="both" onclick="setCalDisplay('both',this)">両方</div>
             </div></div>
+          <div class="settings-row"><span>月表示で1日に出す数<br><span style="font-size:10.5px;color:var(--text-secondary)">超えた分は「+数」。帯（期間の予定）は別</span></span>
+            <select id="cal-maxitems" onchange="state.settings.calMaxItems=+this.value;save();renderAll()" style="width:auto">
+              <option value="0">おまかせ</option><option value="2">2件</option><option value="3">3件</option><option value="4">4件</option><option value="5">5件</option><option value="99">すべて</option>
+            </select></div>
           <div class="settings-row"><span>月表示の文字数</span>
             <div style="display:flex;align-items:center;gap:8px">
               <input type="range" id="cal-textlen" min="3" max="12" step="1" style="width:110px" oninput="setCalTextLen(this.value)">
@@ -906,7 +917,7 @@ try {
           <div class="settings-row"><span>ID参照チェック（開発用）</span><button class="btn btn-ghost btn-sm" onclick="runIdDiagnostics(true)">実行</button></div>
         </div>
         <div style="text-align:center;font-size:10.5px;color:var(--text-secondary);padding:6px 0 14px;">
-          FinanceManager <span id="ver-footer">v67</span> / schema <span id="schema-footer">33</span> / 祝日データ 2025–2028
+          FinanceManager <span id="ver-footer">v68</span> / schema <span id="schema-footer">33</span> / 祝日データ 2025–2028
           <div id="vp-info" style="margin-top:2px;opacity:.7"></div>
         </div>
       </div>
@@ -1190,28 +1201,14 @@ try {
       </div>
       <div class="field-note">「未定」にすると金額なしで予定だけ表示され、後から金額を入れて確定できます。</div></div>
     <div class="form-group" id="mny-amount-row"><label id="mny-amount-label">金額（円）</label><input type="number" inputmode="numeric" id="mny-amount" placeholder="15000"></div>
-    <div class="form-group" id="mny-period-row"><label>日付の指定方法</label>
-      <select id="mny-datemode" onchange="onMoneyDateModeChange()">
-        <option value="exact">日付を指定</option>
-        <option value="range">期間で指定（例：12〜24日）</option>
-        <option value="rough">ざっくり（上旬・中旬・下旬）</option>
-      </select></div>
-    <div class="form-row" id="mny-range-row" style="display:none">
-      <div class="form-group"><label>開始日（毎月）</label><input type="number" inputmode="numeric" id="mny-rangefrom" min="1" max="31" placeholder="12"></div>
-      <div class="form-group"><label>終了日（毎月）</label><input type="number" inputmode="numeric" id="mny-rangeto" min="1" max="31" placeholder="24"></div>
-    </div>
-    <div class="form-group" id="mny-rough-row" style="display:none"><label>時期</label>
-      <select id="mny-rough">
-        <option value="early">上旬（1〜10日）</option>
-        <option value="mid">中旬（11〜20日）</option>
-        <option value="late">下旬（21日〜月末）</option>
-      </select></div>
     <div class="form-group"><label>くり返し</label>
       <div class="seg">
         <div class="seg-btn active" data-mrep="once" onclick="setMoneyRepeat('once',this)">単発</div>
         <div class="seg-btn" data-mrep="monthly" onclick="setMoneyRepeat('monthly',this)">毎月</div>
       </div></div>
     <div class="form-group" id="mny-date-row"><label>日付</label><input type="date" id="mny-date"></div>
+    <div class="form-group" id="mny-variable-row" style="display:none"><label style="display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--text-primary)"><input type="checkbox" id="mny-variable"> 毎回金額が変わる（年金など）</label>
+      <div class="field-note">オンにすると、金額を入れていない回は薄く表示し、カレンダーから「金額入力」ですぐ入れられます。上の金額は目安です。</div></div>
     <div class="form-group" id="mny-interval-row" style="display:none"><label>くり返しの間隔</label>
       <select id="mny-interval">
         <option value="1">毎月</option>
@@ -1228,6 +1225,22 @@ try {
         <div class="form-group"><label>終了（任意）</label><input type="date" id="mny-end"></div>
       </div>
     </div>
+    <div class="form-group" id="mny-period-row"><label>日付の指定方法</label>
+      <select id="mny-datemode" onchange="onMoneyDateModeChange()">
+        <option value="exact">日付を指定</option>
+        <option value="range">期間で指定（例：12〜24日）</option>
+        <option value="rough">ざっくり（上旬・中旬・下旬）</option>
+      </select></div>
+    <div class="form-row" id="mny-range-row" style="display:none">
+      <div class="form-group"><label>開始日（毎月）</label><input type="number" inputmode="numeric" id="mny-rangefrom" min="1" max="31" placeholder="12"></div>
+      <div class="form-group"><label>終了日（毎月）</label><input type="number" inputmode="numeric" id="mny-rangeto" min="1" max="31" placeholder="24"></div>
+    </div>
+    <div class="form-group" id="mny-rough-row" style="display:none"><label>時期</label>
+      <select id="mny-rough">
+        <option value="early">上旬（1〜10日）</option>
+        <option value="mid">中旬（11〜20日）</option>
+        <option value="late">下旬（21日〜月末）</option>
+      </select></div>
     <div class="form-group" id="mny-pt-row" style="display:none"><label>ポイントの種類</label>
       <select id="mny-pointtype" onchange="onPointTypeChange()"></select></div>
     <div class="form-group" id="mny-ptexp-row" style="display:none"><label>ポイントの有効期限</label>
@@ -1246,7 +1259,7 @@ try {
     </div>
     <div class="form-group" id="mny-due-row"><label>支払期限・引落日（任意）</label><input type="date" id="mny-due">
       <div class="field-note" id="mny-due-note">期限を設定すると、カレンダーに期限マークが表示されます。</div></div>
-    <div class="form-group" id="mny-wallet-row"><label>引落先（金融機関・カード）</label>
+    <div class="form-group" id="mny-wallet-row"><label id="mny-wallet-label">支払方法・引落先</label>
       <select id="mny-wallet"></select>
       <div class="field-note" id="mny-wallet-note">どこから引き落とされるかを記録します。</div></div>
     <div class="form-group" id="mny-holrule-row"><label>引落日が土日祝のとき</label>
@@ -1272,6 +1285,7 @@ try {
   </div>
   <div class="form-actions">
     <button class="btn btn-danger" id="mny-delete-btn" style="margin-right:auto;display:none" onclick="deleteMoneyRec()">削除</button>
+    <button class="btn btn-ghost" id="mny-copy-btn" style="display:none" onclick="copyMoneyRec()">コピー</button>
     <button class="btn btn-ghost" onclick="closeModal('modal-money')">キャンセル</button>
     <button class="btn btn-primary" onclick="saveMoneyRec()">保存</button>
   </div>
@@ -1292,6 +1306,8 @@ try {
       <div class="field-note" id="mc-type-note"></div></div>
     <div class="form-group"><label>スタンプ</label><div id="mc-stamp-area"></div></div>
     <div class="form-group"><label>カレンダー色</label><div class="color-picker" id="mc-color-picker"></div></div>
+    <div class="form-group"><label style="display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--text-primary)"><input type="checkbox" id="mc-infixed"> 「お金 → 固定費」の一覧に出す</label>
+      <div class="field-note">習い事（1回ごとに記録）や年金など、お金の記録で付けているものを、固定費の一覧で月の合計・年月ごとの明細として見られます。</div></div>
   </div>
   <div class="form-actions">
     <button class="btn btn-danger" id="mc-delete-btn" style="margin-right:auto;display:none" onclick="deleteMoneyCat()">削除</button>
@@ -1418,8 +1434,13 @@ try {
     <div class="form-group"><label>銀行</label><select id="dep-bank"></select></div>
     <div class="form-row">
       <div class="form-group"><label>預入額（円）</label><input type="number" inputmode="numeric" id="dep-amount" placeholder="1000000"></div>
-      <div class="form-group"><label>年利（%）</label><input type="number" inputmode="decimal" step="0.001" id="dep-rate" placeholder="0.35"></div>
+      <div class="form-group"><label>年利（%・税引前）</label><input type="number" inputmode="decimal" step="0.001" id="dep-rate" placeholder="0.35"></div>
     </div>
+    <div class="form-row">
+      <div class="form-group"><label>税引後の年利（%・任意）</label><input type="number" inputmode="decimal" step="0.001" id="dep-rate-net" placeholder="0.278"></div>
+      <div class="form-group"><label>実際の利息（円・任意）</label><input type="number" inputmode="numeric" id="dep-interest" placeholder="満期後に記入"></div>
+    </div>
+    <div class="field-note">実際の利息は通帳・明細の税引後の金額です。入れると目安の代わりにこちらを表示します。</div>
     <div class="form-row">
       <div class="form-group"><label>預入日</label><input type="date" id="dep-start"></div>
       <div class="form-group"><label>満期日</label><input type="date" id="dep-end"></div>
@@ -1964,10 +1985,11 @@ try {
       <div class="field-note">支払方法を変えて保存すると変更前後が残り、適用月より前は変更前の方法で表示・集計します。</div></div>
     <div class="form-group"><label>還元ポイント（任意）</label>
       <div class="form-row">
-        <input type="number" inputmode="numeric" id="sb-point" placeholder="150">
+        <input type="number" inputmode="numeric" id="sb-point" placeholder="毎月 pt">
+        <input type="number" inputmode="decimal" step="0.1" id="sb-pointrate" placeholder="還元率 %">
         <select id="sb-pointtype"></select>
       </div>
-      <div class="field-note">例：UQ mobile経由のNetflixでPontaポイント還元</div></div>
+      <div class="field-note">「還元率 %」を入れると、その月の金額×率で自動計算します（端数切り捨て。金額が月ごとに変わっても追従）。決まったポイント数なら左に入れてください。例：Netflix の Ponta 12% なら「12」。</div></div>
     <div class="subsection">
       <div class="subsection-title">無料トライアル</div>
       <div class="form-row">
@@ -2179,6 +2201,8 @@ try {
         <div class="seg-btn" data-ld="borrowed" onclick="setLendDir('borrowed',this)">立て替えてもらった</div>
       </div></div>
     <div class="form-group member-row" id="ld-member-row" style="display:none"><label>メンバー</label><select id="ld-member"></select></div>
+    <div class="form-group member-row" id="ld-whomember-row" style="display:none"><label>相手がメンバーなら</label><select id="ld-whomember" onchange="onLendWhoMember()"></select>
+      <div class="field-note">メンバーを選ぶと、そのメンバーの立て替え一覧にも「逆向き」で出ます（立て替えた ⇔ 立て替えてもらった）。</div></div>
     <div class="form-group"><label>相手</label>
       <input type="text" id="ld-who" placeholder="例：母 / 田中さん" list="ld-who-list">
       <datalist id="ld-who-list"></datalist>
@@ -2191,6 +2215,9 @@ try {
       <div class="form-group"><label>金額（円）</label><input type="number" inputmode="numeric" id="ld-amount" placeholder="3000"></div>
       <div class="form-group"><label>日付</label><input type="date" id="ld-date"></div>
     </div>
+    <div class="form-group"><label>内訳（任意）</label><div id="ld-items"></div>
+      <button class="btn btn-ghost btn-sm" onclick="addLendItem()">＋ 内訳を追加</button>
+      <div class="field-note">同じ日・同じ相手で何点か立て替えたときに。内訳を入れると金額は合計になります。</div></div>
     <div class="form-group"><label>精算状況</label>
       <div class="seg">
         <div class="seg-btn active" data-ls="0" onclick="setLendSettled(false,this)">未精算</div>
@@ -2348,7 +2375,7 @@ try {
      v34/v35 は本体が1つのブロックだったため、最上位の例外で画面が空・全ボタン無反応・
      バージョン表示が初期値のまま、という復旧不能な状態になった。 -->
 <script>
-window.APP_BOOT_VERSION = '67';
+window.APP_BOOT_VERSION = '68';
 // v49: iOS ホーム画面アプリの高さ補正
 // ステータスバー透過（black-translucent）で起動すると、iOS が画面の高さをステータスバー分だけ短く報告し、
 // フッターが持ち上がって下に白い帯ができることがある。画面の実寸（screen）を使って高さを決める。
@@ -2433,7 +2460,7 @@ window.addEventListener('orientationchange', function(){ setTimeout(window.fixVi
 // ════════════════════════════════════════════════
 //  FinanceManager v4 (schema 3)
 // ════════════════════════════════════════════════
-const APP_VERSION = '67';
+const APP_VERSION = '68';
 const SCHEMA_VERSION = 33;
 const STORAGE_KEY = 'financeManager';
 
@@ -3452,15 +3479,20 @@ function goMoney(key) {
   const t = [...document.querySelectorAll('#page-money > .subtabs .subtab')].find(x=>(x.getAttribute('onclick')||'').includes(`'mon','${key}'`));
   showSub('mon', key, t||null);
 }
+let modalZ = 0;
 function openModal(id){
   const ov = document.getElementById(id);
   toggleMemberRows();
+  // 後から開いたものを手前に（v68：年月ごとの明細から詳細を開いたとき後ろに隠れないように）
+  if (!document.querySelector('.modal-overlay.open')) modalZ = 0;
+  ov.style.zIndex = String(110 + (++modalZ));
   ov.classList.add('open');
   const m = ov.querySelector('.modal');
   if (m) { m.scrollTop = 0; requestAnimationFrame(()=>{ m.scrollTop = 0; }); }
 }
 function closeModal(id){
   document.getElementById(id).classList.remove('open');
+  if (id!=='modal-statement' && stCur && document.getElementById('modal-statement').classList.contains('open')) setTimeout(renderStatement, 0);
   // キーボードが閉じた後の高さで測り直す（v63）
   if (window.fixViewport) setTimeout(window.fixViewport, 350);
 }
@@ -3641,7 +3673,7 @@ function dayItems(ds) {
       if (ps) {
         items.push({ kind:'payday', stamp:j.paydayStamp||'payday', color:j.color, label:j.name+'（支払日）',
           short:(j.paydayShortName||j.shortName||''), sub: ps.paid ? '実受取（受取済）' : '実受取（未受取）',
-          amount: ps.net||0, grossAmount: itemsGross(ps.items||[]), deduction: 0, ref:j, ps, paidActual: !!ps.paid });
+          amount: ps.net||0, grossAmount: itemsGross(ps.items||[]), deduction: 0, ref:j, ps, paidActual: true });
       } else {
         const pe = payEstimate(j, ym);
         const ded = Math.max(0, pe.gross - pe.net);
@@ -3665,7 +3697,7 @@ function dayItems(ds) {
       items.push({ kind:'payinfo', stamp:(j&&j.paydayStamp)||'payday', color:j?j.color:PALETTE[2],
         label:(j?j.name:'')+(ps?'（入金）':'（給料日見込）'),
         short:(j?(j.paydayShortName||j.shortName||''):''),
-        sub, amount: v.amount, grossAmount: v.gross, deduction: v.deduction, ref:j, ps, paidActual: !!(ps && ps.paid) });
+        sub, amount: v.amount, grossAmount: v.gross, deduction: v.deduction, ref:j, ps, paidActual: !!ps });
     });
   }
   state.events.forEach(ev=>{
@@ -3712,10 +3744,10 @@ function dayItems(ds) {
       stamp:(autoReward ? featureStamp('pointreward') : moneyCatStamp(cat)), color:(cat?cat.color:PALETTE[3]),
       label: (mr.name || (cat?cat.name:'記録')) + (mr.fixed===false?'（未定）':''),
       short: (mr.shortName || (cat?cat.shortName:'') || ''),
-      sub: (cat?cat.name:'') + (mr.repeat==='monthly'?'（毎月）':'') + (mr.paid?'・支払済':'')
+      sub: (cat?cat.name:'') + (mr.repeat==='monthly'?`（${moneyRepeatLabel(mr)}）`:'') + (mr.paid?'・支払済':'') + (mr.payCash?'・現金':'')
         + (moneyPeriodLabel(mr)?('・'+moneyPeriodLabel(mr)):''),
-      amount:0, moneyAmount:mr.amount, moneyCat:cat, ptTypeId:mr.pointTypeId||'',
-      unfixed: mr.fixed===false, ptPending: mr.ptStatus==='pending',
+      amount:0, moneyAmount:moneyAmountAt(mr, ds), moneyCat:cat, ptTypeId:mr.pointTypeId||'',
+      unfixed: mr.fixed===false || (mr.variable && !(mr.amounts||{})[ds.slice(0,7)]), ptPending: mr.ptStatus==='pending',
       memo:mr.memo||'', ref:mr });
   });
   // チャージ記録
@@ -3867,6 +3899,19 @@ function moneyHitsDate(mr, ds) {
   }
   return mr.date===ds;
 }
+// くり返しの表示名（v68）：毎月／2か月ごと（偶数月）など
+function moneyRepeatLabel(mr) {
+  const iv = mr.interval||1;
+  if (iv===1) return '毎月';
+  if (iv===12) return '年1回';
+  if (iv===2 && mr.startDate) return `2か月ごと・${(+mr.startDate.slice(5,7))%2===0?'偶数月':'奇数月'}`;
+  return `${iv}か月ごと`;
+}
+// くり返しの記録の、その回の金額（v68）：月ごとに入れた金額があればそれ
+function moneyAmountAt(mr, ds) {
+  const a = (mr.amounts||{})[ds.slice(0,7)];
+  return (a!==undefined && a!=='' && a!==null) ? +a : (mr.amount||0);
+}
 // 月内のお金記録を列挙（毎月くり返しを展開）
 function moneyRecsInMonth(y, m) {
   const out = [];
@@ -3903,7 +3948,7 @@ function moneyRecsInMonth(y, m) {
       if (mr.startDate && ds < mr.startDate) return;
       if (mr.endDate && ds > mr.endDate) return;
       if (mr.skipDates && mr.skipDates.includes(ds)) return;
-      out.push(Object.assign({}, mr, { _date: ds }));
+      out.push(Object.assign({}, mr, { _date: ds, amount: moneyAmountAt(mr, ds) }));
     } else {
       if (mr.date && +mr.date.slice(0,4)===y && +mr.date.slice(5,7)-1===m) out.push(Object.assign({}, mr, { _date: mr.date }));
     }
@@ -4060,7 +4105,7 @@ function renderCalMonth() {
       const cell = document.createElement('div');
       cell.className = 'cal-day' + (c.other?' other':'') + (i===0?' sun':'') + (i===6?' sat':'') + (HOLIDAYS.has(c.ds)?' hol':'') + (c.ds===today?' today':'');
       const mode = state.settings.calDisplay || 'stamp';
-      const maxItems = mode==='text' ? 3 : (mode==='both' ? 2 : 3);
+      const maxItems = state.settings.calMaxItems || (mode==='text' ? 3 : (mode==='both' ? 2 : 3));
       const shown = items.slice(0, maxItems);
       let contentHTML = '';
       if (mode==='stamp') {
@@ -4105,17 +4150,27 @@ function renderCalMonth() {
       // 重なるときは開始日が早い方を上に（同じなら長い方を上に）v57
       // 開始日が早い順、同じなら終了日が早い順、それも同じなら登録順（v59）
       wBands.sort(bandOrder);
-      wBands.slice(0,3).forEach(b=>{
+      // 空いている段に詰める（v68）：前の帯が終わった後に始まる帯は同じ段へ。v67までは1本ごとに段を下げていた
+      const laneEnd = [];
+      wBands.forEach(b=>{
         let sIdx = week.findIndex(c=>c.ds>=b.start); if (b.start<weekStart) sIdx=0; if(sIdx<0) sIdx=0;
         let eIdx = 6; for(let i=6;i>=0;i--){ if(week[i].ds<=b.end){ eIdx=i; break; } }
+        let ln = laneEnd.findIndex(e=>e < sIdx);
+        if (ln<0) { ln = laneEnd.length; laneEnd.push(eIdx); } else laneEnd[ln] = eIdx;
+        if (ln >= 3) return;
+        lane = ln;
         const el = document.createElement('div');
         el.className = 'cal-band' + (b.start<weekStart?' cont-l':'') + (b.end>weekEnd?' cont-r':'');
         el.style.gridColumn = (sIdx+1)+' / '+(eIdx+2);
-        el.style.gridRow = String(++lane);
+        el.style.gridRow = String(lane+1);
         el.style.background = b.color||PALETTE[0];
         // スタンプ（絵文字）を名前の前に（v67）
         el.innerHTML = (b.stamp ? `<span class="band-st">${stampHTML(b.stamp)}</span>` : '') + escapeHTML(b.short || b.title);
-        el.onclick = (e)=>{ e.stopPropagation(); bandClick(b.evId, b.recDate); };
+        // タップした日の詳細を開く（v68）。v67までは案件の開始日が開いていた
+        el.onclick = (e)=>{ e.stopPropagation();
+          const r = weekEl.getBoundingClientRect();
+          const col = Math.max(0, Math.min(6, Math.floor((e.clientX - r.left) / (r.width/7))));
+          bandClick(b.evId, b.recDate ? (week[col] && week[col].ds>=b.start && week[col].ds<=b.end ? week[col].ds : b.recDate) : null); };
         bg.appendChild(el);
       });
       weekEl.appendChild(bg);
@@ -4152,7 +4207,7 @@ function statementData(kind, id) {
     ymRange(first, ymAdd(now, 2)).forEach(ym=>{
       const ps = payslipFor(j.id, ym);
       if (ps) {
-        lines.push({ ym, date: ps.payDate || jobPayDateFor(j, ym), label: ps.paid ? '入金（受取済）' : '実受取（未受取）', amount: ps.net||0, plan: !ps.paid,
+        lines.push({ ym, date: ps.payDate || jobPayDateFor(j, ym), label: ps.paid ? '入金（受取済）' : '実受取（未受取）', amount: ps.net||0, plan: !ps.paid, tap:`openPayslipDetail('${ps.id}')`,
           children: (ps.items||[]).map(i=>({ label: i.name, amount: (i.sign<0?-1:1)*(i.amount||0) })) });
         return;
       }
@@ -4160,7 +4215,7 @@ function statementData(kind, id) {
       const all = estimateForPeriod(j, cov.from, cov.to);
       const pe = payEstimate(j, ym);
       if (!pe.net && !all.recs.length) return;
-      lines.push({ ym, date: jobPayDateFor(j, ym), label: '入金見込み', amount: pe.net, plan: true,
+      lines.push({ ym, date: jobPayDateFor(j, ym), label: '入金見込み', amount: pe.net, plan: true, tap:`openPayslip('${j.id}','${ym}')`,
         children: all.recs.slice().sort((a,b)=>recBaseDate(a).localeCompare(recBaseDate(b))).map(r=>({
           label: `${r.date.slice(5).replace('-','/')}${r.endDate&&r.endDate!==r.date?'〜'+r.endDate.slice(5).replace('-','/'):''} ${r.name||''}${recIsDone(r)?'':'（予定）'}`, amount: r.amount||0 })) });
     });
@@ -4174,7 +4229,7 @@ function statementData(kind, id) {
       cardPaymentsInMonth(y,m).filter(p=>p.wallet.id===w.id && !p.noPayment).forEach(p=>{
         const accId = cardPayAccountAt(w, ym);
         lines.push({ ym, date: p.date, label: (p.rec ? (p.rec.paid ? '引落済' : '引落予定') : '金額未入力') + (accId&&walletById(accId)?` / ${walletById(accId).name}`:''),
-          amount: p.amount||0, plan: !(p.rec && p.rec.paid) });
+          amount: p.amount||0, plan: !(p.rec && p.rec.paid), tap:`openCardPayment('${w.id}','${p.date}')` });
       });
     });
   }
@@ -4191,12 +4246,33 @@ function statementData(kind, id) {
       });
     });
   }
+  else if (kind==='cat') {
+    // お金の記録のカテゴリ（v68：習い事・年金など）
+    const c = moneyCatById(id); if (!c) return null;
+    title = c.name; stamp = stampHTML(moneyCatStamp(c)); sign = (c.type==='income' || c.type==='point') ? 1 : -1;
+    sub = c.type==='income' ? '入金・受取' : c.type==='point' ? 'ポイント獲得' : c.type==='pointuse' ? 'ポイント利用' : '支出';
+    const recs = state.moneyRecs.filter(r=>r.catId===c.id && inCurrentMember(r));
+    let first = ymAdd(now, -11);
+    recs.forEach(r=>{ const d = r.repeat==='monthly' ? (r.startDate||'') : (r.date||''); if (d && d.slice(0,7)<first) first = d.slice(0,7); });
+    if (first < ymAdd(now,-36)) first = ymAdd(now,-36);
+    ymRange(first, ymAdd(now, 2)).forEach(ym=>{
+      const y=+ym.slice(0,4), m=+ym.slice(5,7)-1;
+      moneyRecsInMonth(y, m).filter(r=>r.catId===c.id && inCurrentMember(r)).forEach(r=>{
+        const orig = state.moneyRecs.find(x=>x.id===r.id) || r;
+        const ds = r._date || r.date;
+        const unfixed = r.fixed===false || (orig.variable && !(orig.amounts||{})[ym]);
+        lines.push({ ym, date: ds, label: `${r.name||c.name}${r.repeat==='monthly'?`（${moneyRepeatLabel(r)}）`:''}${r.payCash?'・現金':(r.walletId&&walletById(r.walletId)?'・'+walletById(r.walletId).name:'')}${unfixed?'・未確定':''}`,
+          amount: r.amount||0, plan: ds > todayStr() || unfixed,
+          tap: r.repeat==='monthly' ? `openMoneyOccur('${r.id}','${ds}')` : `openMoneyModal(null,null,'${r.id}')` });
+      });
+    });
+  }
   else if (kind==='tax') {
     const t = state.taxes.find(x=>x.id===id); if (!t) return null;
     title = t.name; stamp = taxStamp(t); sub = `${t.year}年度`;
     (t.installments||[]).forEach(i=>{
       const d = i.paidDate || i.dueDate; if (!d) return;
-      lines.push({ ym: d.slice(0,7), date: d, label: `第${i.no}期${i.paid?'（支払済）':'（納期限）'}`, amount: i.amount||0, plan: !i.paid });
+      lines.push({ ym: d.slice(0,7), date: d, label: `第${i.no}期${i.paid?'（支払済）':'（納期限）'}`, amount: i.amount||0, plan: !i.paid, tap:`openTaxModal('${t.id}')` });
     });
   }
   else if (kind==='invest' || kind==='fund') {
@@ -4221,20 +4297,34 @@ function statementData(kind, id) {
   return { title, stamp, sub, sign, lines };
 }
 function stToggleAll(open) { document.querySelectorAll('#st-body details').forEach(d=>{ d.open = open; }); }
+let stCur = null;
 function openStatement(kind, id) {
+  stCur = { kind, id };
+  if (!renderStatement()) return;
+  openModal('modal-statement');
+}
+// 明細の中身を描く（v68：行タップで詳細／記録のない月も「なし」で出す）
+function renderStatement() {
+  if (!stCur) return false;
+  const { kind, id } = stCur;
   const data = statementData(kind, id);
-  if (!data) return;
+  if (!data) return false;
   document.getElementById('st-stamp').innerHTML = data.stamp;
   document.getElementById('st-name').textContent = data.title;
-  document.getElementById('st-sub').textContent = data.sub + '（年月ごとの明細）' + (kind==='sub' ? ' ／ 行をタップでその月を入力' : '');
+  document.getElementById('st-sub').textContent = data.sub + '（年月ごとの明細）' + (data.lines.some(l=>l.tap) ? ' ／ 行をタップで詳細・入力' : '');
   const op = (state.settings.unfixedOpacity||55)/100;
   const col = data.sign>0 ? state.settings.colorPayday : state.settings.colorExpense;
   const money = v => `${data.sign>0?'':'-'}${fmt(Math.abs(v)).slice(1)}`;
   const byYear = {};
   data.lines.forEach(l=>{ const y=l.ym.slice(0,4); (byYear[y]=byYear[y]||{}); (byYear[y][l.ym]=byYear[y][l.ym]||[]).push(l); });
-  const years = Object.keys(byYear).sort().reverse();
   const nowY = todayStr().slice(0,4), nowYm = todayStr().slice(0,7);
-  if (!years.length) { document.getElementById('st-body').innerHTML = '<div class="empty"><div class="empty-text">明細はまだありません</div></div>'; openModal('modal-statement'); return; }
+  if (!data.lines.length) { document.getElementById('st-body').innerHTML = '<div class="empty"><div class="empty-text">明細はまだありません</div></div>'; return true; }
+  // 最初の月〜(今月と最後の月の遅い方) の間の空き月も埋める
+  const yms = data.lines.map(l=>l.ym).sort();
+  const lastYm = yms[yms.length-1] > nowYm ? yms[yms.length-1] : nowYm;
+  ymRange(yms[0], lastYm).forEach(ym=>{ const y=ym.slice(0,4); (byYear[y]=byYear[y]||{}); byYear[y][ym]=byYear[y][ym]||[]; });
+  const years = Object.keys(byYear).sort().reverse();
+  const emptyLbl = kind==='job' ? '入金なし' : kind==='card' ? '引落なし' : '記録なし';
   document.getElementById('st-body').innerHTML = years.map(y=>{
     const months = Object.keys(byYear[y]).sort().reverse();
     const ySum = months.reduce((a,ym)=>a+byYear[y][ym].reduce((b,l)=>b+(l.amount||0),0),0);
@@ -4242,18 +4332,19 @@ function openStatement(kind, id) {
     return `<details class="st-year"${y===nowY?' open':''}><summary>${y}年<span class="st-sum" style="color:${col}">${money(ySum)}${yUsd?` ＋ $${Math.round(yUsd*100)/100}`:''}</span></summary>` +
       months.map(ym=>{
         const ls = byYear[y][ym];
+        if (!ls.length) return `<div class="st-month st-empty"><span>${+ym.slice(5,7)}月</span><span class="tag tag-none">${emptyLbl}</span></div>`;
         const mSum = ls.reduce((a,l)=>a+(l.amount||0),0);
         const allPlan = ls.every(l=>l.plan);
         return `<details class="st-month"${ym===nowYm?' open':''}><summary>${+ym.slice(5,7)}月<span style="font-size:11px;color:var(--text-secondary)">${ls.length}件</span>
             <span class="st-sum" style="color:${col};${allPlan?`opacity:${op}`:''}">${money(mSum)}</span></summary>` +
           ls.sort((a,b)=>(a.date||'').localeCompare(b.date||'')).map(l=>`
             <div class="st-line${l.tap?' tapable':''}"${l.tap?` onclick="${l.tap}"`:''} style="${l.plan?`opacity:${Math.max(op,0.7)}`:''}"><span class="st-l">${(l.date||'').slice(5).replace('-','/')}　${escapeHTML(l.label)}${l.plan?' <span class="badge-sm bd-limit">予定</span>':''}</span>
-              <span class="st-a" style="color:${col}">${l.usd?'-$'+(Math.round(l.usd*100)/100):money(l.amount||0)}</span></div>` +
+              <span class="st-a" style="color:${col}">${l.usd?'-$'+(Math.round(l.usd*100)/100):money(l.amount||0)}${l.tap?' <span style="color:var(--text-secondary);font-size:11px">›</span>':''}</span></div>` +
             (l.children||[]).map(c=>`<div class="st-line st-child"><span class="st-l">${escapeHTML(c.label)}</span><span class="st-a">${c.amount<0?'−':''}${fmt(Math.abs(c.amount)).slice(1)}</span></div>`).join('')
           ).join('') + '</details>';
       }).join('') + '</details>';
   }).join('');
-  openModal('modal-statement');
+  return true;
 }
 // 積立の項目のうち、実際にお金が出ていく日のものだけ true（v60）
 // v59まではカレンダーの合計で、積立日・カード引落日・前月引落日の全部に同じ金額を数えていた（二重計上）。
@@ -4427,9 +4518,19 @@ function renderCalList() {
   }
   el.innerHTML = html || '<div class="empty"><div class="empty-icon">🗓</div><div class="empty-text">今月の予定はありません</div></div>';
 }
+// 日の詳細：帯になる項目（予定・複数日の案件）は月表示の帯と同じ順で先頭に（v68）
+function orderSpanItems(items) {
+  const bands = bandList();
+  const bandOf = x => x.kind==='event' ? bands.find(b=>b.evId && x.ref && b.evId===x.ref.id)
+    : (x.kind==='record' && x.ref) ? bands.find(b=>b.recId===x.ref.id) : null;
+  const sp = [], rest = [];
+  items.forEach(x=>{ const b = bandOf(x); if (b) sp.push([x,b]); else rest.push(x); });
+  sp.sort((a,b)=>bandOrder(a[1], b[1]));
+  return sp.map(p=>p[0]).concat(rest);
+}
 function showDayDetail(ds) {
   buildPayMap();
-  const items = sortDayItems(dayItems(ds));
+  const items = orderSpanItems(sortDayItems(dayItems(ds)));
   document.getElementById('day-detail-title').textContent = (+ds.slice(5,7))+'月'+(+ds.slice(8,10))+'日'+(HOLIDAYS.has(ds)?'（祝）':'');
   const body = document.getElementById('day-detail-body');
   if (!items.length) body.innerHTML = '<div style="text-align:center;color:var(--text-secondary);padding:14px 0;font-size:13px">この日の予定・記録はありません</div>';
@@ -4502,7 +4603,10 @@ function showDayDetail(ds) {
       else if (x.kind==='event') btn = `<button class="btn btn-ghost btn-sm" onclick="closeModal('modal-day');editEventById('${x.ref.id}')">編集</button>`;
       else if (x.kind==='money') btn = x.ptPending
         ? `<button class="btn btn-primary btn-sm" onclick="grantPoint('${x.ref.id}');showDayDetail('${ds}')">受取確認</button>`
-        : `<button class="btn btn-ghost btn-sm" onclick="closeModal('modal-day');openMoneyModal(null,null,'${x.ref.id}')">編集</button>`;
+        : (x.ref.repeat==='monthly'
+          ? `<button class="btn ${x.unfixed?'btn-todo':'btn-ghost'} btn-sm" onclick="closeModal('modal-day');openMoneyOccur('${x.ref.id}','${ds}')">${x.unfixed?'金額入力':'この回'}</button>
+             <button class="btn btn-ghost btn-sm" onclick="closeModal('modal-day');openMoneyModal(null,null,'${x.ref.id}')">編集</button>`
+          : `<button class="btn btn-ghost btn-sm" onclick="closeModal('modal-day');openMoneyModal(null,null,'${x.ref.id}')">編集</button>`);
       else if (x.kind==='charge') btn = `<button class="btn btn-ghost btn-sm" onclick="closeModal('modal-day');openChargeModal(null,'${x.ref.id}')">編集</button>`;
       else if (x.kind==='tax') btn = x.paid
         ? `<button class="btn btn-ghost btn-sm" onclick="closeModal('modal-day');openTaxModal('${x.ref.id}')">編集</button>`
@@ -4545,6 +4649,7 @@ function charWidth(ch) {
 const FILTER_DEFS = [
   { key:'work',   label:'💼 仕事の収入・勤務' },
   { key:'money',  label:'💰 お金・ポイント' },
+  { key:'reward', label:'✨ カードのポイント還元（自動）' },
   { key:'tax',    label:'🧾 税金・保険・年金' },
   { key:'card',   label:'💳 クレカ引落' },
   { key:'charge', label:'🪙 チャージ（ポイ活）' },
@@ -4570,9 +4675,14 @@ function filterKeyOf(kind) {
   if (kind==='check') return 'check';
   return 'money';
 }
+// 1件ごとのフィルタキー（v68：カード利用から自動で作るポイント還元は別に切り替え）
+function filterKeyOfItem(x) {
+  if (x.kind==='money' && x.ref && x.ref.sourceRecId) return 'reward';
+  return filterKeyOf(x.kind);
+}
 function applyFilter(items) {
   const f = getFilter();
-  return items.filter(x=>f[filterKeyOf(x.kind)]!==false);
+  return items.filter(x=>f[filterKeyOfItem(x)]!==false);
 }
 // ── 表示のお気に入り ──
 function openPresetMenu() {
@@ -4635,7 +4745,8 @@ function updateFilterBadge() {
   if (!el) return;
   const f = getFilter();
   const off = FILTER_DEFS.filter(d=>f[d.key]===false).length;
-  el.textContent = off ? `(${FILTER_DEFS.length-off}/${FILTER_DEFS.length})` : '';
+  el.textContent = off ? `${FILTER_DEFS.length-off}/${FILTER_DEFS.length}` : '';
+  el.className = off ? 'filter-count on' : 'filter-count';
   el.style.color = off ? 'var(--mint-dim)' : '';
 }
 // 未確定・未来の項目は薄く表示
@@ -4680,13 +4791,13 @@ function openAddMenu(ds) {
       <div class="add-menu-sub">${j.payType==='hourly'?'時給制 / パターン選択・自動計算':'金額入力 / 複数日OK'}</div></div></div>`;
   });
   html += `<div class="add-menu-item" onclick="closeModal('modal-addmenu');openMoneyModal(null,'${ds}')">
-    ${stampHTML('wallet')}<div><div class="add-menu-label">お金・ポイントを記録</div>
+    ${stampHTML(featureStamp('moneyadd'))}<div><div class="add-menu-label">お金・ポイントを記録</div>
     <div class="add-menu-sub">保険料・引落・ポイント還元など</div></div></div>`;
   html += `<div class="add-menu-item" onclick="closeModal('modal-addmenu');openChargeModal('${ds}')">
     ${stampHTML(featureStamp('charge'))}<div><div class="add-menu-label">チャージを記録</div>
     <div class="add-menu-sub">ポイ活のルート・獲得ポイント</div></div></div>`;
   html += `<div class="add-menu-item" onclick="closeModal('modal-addmenu');openEventModal(null,'${ds}')">
-    ${stampHTML('star')}<div><div class="add-menu-label">予定・メモを追加</div>
+    ${stampHTML(featureStamp('eventadd'))}<div><div class="add-menu-label">予定・メモを追加</div>
     <div class="add-menu-sub">スタンプ・色・複数日OK</div></div></div>`;
   if (!state.jobs.filter(j=>j.active).length) {
     html = '<div style="font-size:12.5px;color:var(--text-secondary);padding:6px 4px 12px">まだ仕事が登録されていません。設定タブから仕事を追加すると、ここから勤務・収入を記録できます。</div>' + html;
@@ -4760,7 +4871,7 @@ function openRecordModal(jobId, ds, recId) {
       </div>
       <div class="field-note" style="margin-top:-4px">期日を入れると、収入は終了日（納品日）ではなく期日で締め日を判定します。早めに納品して終了日を変えても入金月は変わりません。</div>
       <div class="form-group"><label>金額（円）</label><input type="number" inputmode="numeric" id="rec-amount" value="${recEditing?recEditing.amount:''}" placeholder="50000">
-        <div class="field-note">入力ミスの修正はここを直します。報酬額が変わった場合は下の「金額変更」を使うと変更前後が残ります。</div></div>
+        <div class="field-note">${recEditing ? '入力ミスの修正はここを直します。報酬額が変わった場合は下の「金額変更」を使うと変更前後が残ります。' : '今決まっている金額を入れてください。あとで報酬額が変わったときは、保存した後に開き直すと出る「金額変更」で変更前後を残せます。'}</div></div>
       ${recEditing ? `<div class="form-group" id="rec-amtchg-area"></div>` : ''}
       <div class="form-group"><label>総作業時間（任意）</label>
         <input type="number" inputmode="decimal" step="0.25" id="rec-workhours" value="${recEditing?(recEditing.workHours||''):''}" placeholder="12.5">
@@ -5474,7 +5585,7 @@ function openPayslipDetail(id) {
     stamp: stampHTML(job?job.stamp:'work'),
     name: (job?job.name:'') + '　' + ps.payYm.replace('-','年') + '月',
     sub: ps.paid ? '受取済' : '未受取',
-    badges: ps.paid ? '<span class="badge-sm bd-rate">受取済</span>' : '<span class="badge-sm bd-limit">未受取</span>',
+    badges: ps.paid ? '<span class="tag tag-paid">受取済</span>' : '<span class="tag tag-unpaid">未受取</span>',
     rows, extraHTML: extra, memo: ps.memo,
     onEdit: ()=>openPayslip(ps.jobId, ps.payYm, ps.id),
     onDelete: ()=>{ psEditing = ps; deletePayslip(); },
@@ -6128,10 +6239,10 @@ function renderJobTab() {
       const pe = ps ? null : payEstimate(j, ym);
       const payAmt = ps ? (ps.net||0) : pe.net;
       const payDate = ps && ps.payDate ? ps.payDate : jobPayDateFor(j, ym);
-      const dim = !(ps && ps.paid);
-      const workLine = w ? (w.monthly ? '月額固定' : `${fmt(w.done)}　${workJobLine(w)}${w.planned?`<span style="opacity:.75">　予定 +${fmt(w.planned).slice(1)}</span>`:''}`) : 'この月の記録なし';
+      const dim = !ps;   // v68：実受取を入れたら濃く（カードの「金額入力で濃く」とそろえる）
+      const workLine = w ? (w.monthly ? '月額固定' : `${fmt(w.done)}　${workJobLine(w)}${w.planned?`<span style="opacity:.75">　予定 +${fmt(w.planned).slice(1)}</span>`:''}`) : '<span class="tag tag-none">この月の記録なし</span>';
       const payLine = (payAmt || ps || (pe && pe.plannedCount))
-        ? `${payDate.slice(5).replace('-','/')} ${ps?(ps.paid?'受取済':'実受取（未受取）'):'見込み'}` : '';
+        ? `${payDate.slice(5).replace('-','/')} ${ps?(ps.paid?'<span class="tag tag-paid">受取済</span>':'<span class="tag tag-unpaid">未受取</span>'):'見込み'}` : '';
       return `<div style="border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:8px">
         <div class="tapable" style="display:flex;align-items:center;gap:8px" onclick="openJobDetail('${j.id}')">
           <span class="jt-stamp">${stampHTML(j.stamp)}</span>
@@ -6145,13 +6256,15 @@ function renderJobTab() {
           <span style="color:var(--text-secondary)">今月の働き</span><span style="text-align:right">${workLine}</span></div>
         <div style="display:flex;justify-content:space-between;font-size:12px;margin-top:4px">
           <span style="color:var(--text-secondary)">この月の入金</span>
-          <span style="text-align:right">${payLine ? `<span class="mono" style="font-weight:600;color:${state.settings.colorPayday};${dim?`opacity:${(state.settings.unfixedOpacity||55)/100}`:''}">${fmt(payAmt)}</span><br><span style="font-size:10.5px;color:var(--text-secondary)">${payLine}${pe&&pe.plannedCount?`　予定${pe.plannedCount}件は未計上`:''}</span>` : '<span style="color:var(--text-secondary)">なし</span>'}</span></div>
+          <span style="text-align:right">${payLine ? `<span class="mono" style="font-weight:600;color:${state.settings.colorPayday};${dim?`opacity:${(state.settings.unfixedOpacity||55)/100}`:''}">${fmt(payAmt)}</span><br><span style="font-size:10.5px;color:var(--text-secondary)">${payLine}${pe&&pe.plannedCount?`　予定${pe.plannedCount}件は未計上`:''}</span>` : '<span class="tag tag-none">入金なし</span>'}</span></div>
         <div style="display:flex;gap:6px;margin-top:9px">
           ${j.payType!=='monthly' ? `<button class="btn btn-primary btn-sm" style="flex:1" onclick="openRecordModal('${j.id}','${todayStr()}')">＋ ${j.payType==='hourly'?'勤務':'案件'}を記録</button>` : ''}
           ${(()=>{ // 入金がない月（記録なし）は入力不要なので目立たせない（v67）
             const noPay = !ps && pe && !pe.net && !pe.plannedCount && !pe.est.recs.length;
-            const cls = ps ? 'btn-view' : (noPay ? 'btn-ghost' : 'btn-todo');
-            const lb = ps ? '明細を見る' : (noPay ? 'この月は入金なし' : '実受取を入力');
+            // 月額固定は見込み＝ほぼ実額なので入力は任意（v68：オレンジにしない）
+            const opt = !ps && !noPay && j.payType==='monthly';
+            const cls = ps ? 'btn-view' : ((noPay || opt) ? 'btn-ghost' : 'btn-todo');
+            const lb = ps ? '明細を見る' : (noPay ? 'この月は入金なし' : opt ? '実受取を入力（任意）' : '実受取を入力');
             return `<button class="btn ${cls} btn-sm" style="flex:1${noPay?';color:var(--text-secondary)':''}" onclick="${ps?`openPayslipDetail('${ps.id}')`:`openPayslip('${j.id}','${ym}')`}">${lb}</button>`; })()}
         </div>
       </div>`;
@@ -6441,7 +6554,7 @@ function renderHome() {
     const j = x.j, ps = x.ps;
     const dim2 = ps && !ps.paid;
     const badge = ps
-      ? `<span class="badge-sm ${ps.paid?'bd-rate':'bd-limit'}" style="margin-left:5px">${ps.paid?'受取済':'未受取'}</span>`
+      ? `<span class="tag ${ps.paid?'tag-paid':'tag-unpaid'}" style="margin-left:5px">${ps.paid?'受取済':'未受取'}</span>`
       : '';
     const pe = x.pe;
     const sub = ps
@@ -6556,6 +6669,7 @@ function syncSettingsUI(){
   document.querySelectorAll('.seg-btn[data-am]').forEach(b=>b.classList.toggle('active', b.dataset.am===state.settings.amountShow));
   document.querySelectorAll('.seg-btn[data-af]').forEach(b=>b.classList.toggle('active', b.dataset.af===state.settings.amountFormat));
   document.querySelectorAll('.seg-btn[data-cd]').forEach(b=>b.classList.toggle('active', b.dataset.cd===state.settings.calDisplay));
+  { const mi = document.getElementById('cal-maxitems'); if (mi) mi.value = String(state.settings.calMaxItems||0); }
   document.querySelectorAll('.seg-btn[data-wn]').forEach(b=>b.classList.toggle('active', b.dataset.wn===(state.settings.weekName||'full')));
   document.querySelectorAll('.seg-btn[data-sb]').forEach(b=>b.classList.toggle('active', b.dataset.sb===(state.settings.statusBarColor||'header')));
   { const hp = state.settings.headerPad ?? 10; const r = document.getElementById('hdr-pad'); if (r) r.value = hp;
@@ -6844,6 +6958,7 @@ function setMoneyRepeat(v, el) {
   document.getElementById('mny-monthly-rows').style.display = v==='monthly'?'':'none';
   const ivr = document.getElementById('mny-interval-row');
   if (ivr) ivr.style.display = v==='monthly'?'':'none';
+  const vr = document.getElementById('mny-variable-row'); if (vr) vr.style.display = v==='monthly'?'':'none';
 }
 // ポイント種類の変更で有効期限欄を出し分け
 function onPointTypeChange() {
@@ -6930,10 +7045,13 @@ function openMoneyModal(catId, ds, recId) {
   if (m && m.pointTypeId) document.getElementById('mny-pointtype').value = m.pointTypeId;
   document.getElementById('mny-ptexpiry').value = m?(m.pointExpiry||''):'';
   onPointTypeChange();
-  const wsel = document.getElementById('mny-wallet');
-  wsel.innerHTML = '<option value="">指定なし</option>' +
-    sortByOrder(state.wallets.filter(w=>w.active)).map(w=>`<option value="${w.id}">${w.name}</option>`).join('');
-  wsel.value = m?(m.walletId||''):'';
+  // v68：並び順・同名の重複（家族の同じ名前の口座）を整理し、現金を選べるように
+  fillWalletSelect('mny-wallet', m?(m.walletId||''):'', '指定なし', null, (m && m.memberId) ? m.memberId : (currentMemberId()==='all' ? undefined : currentMemberId()));
+  { const wsel = document.getElementById('mny-wallet');
+    const o = document.createElement('option'); o.value='__cash'; o.textContent='💴 現金';
+    wsel.insertBefore(o, wsel.firstElementChild ? wsel.firstElementChild.nextSibling : null);
+    if (m && m.payCash) wsel.value='__cash'; }
+  document.getElementById('mny-copy-btn').style.display = m ? '' : 'none';
   document.getElementById('mny-holrule').value = m?(m.dueHolidayRule||'none'):'none';
   moneyAutoCheck = m?!!m.autoCheck:false;
   const autoBtn = document.querySelector(`#modal-money .seg-btn[data-mauto="${moneyAutoCheck?1:0}"]`);
@@ -6946,6 +7064,7 @@ function openMoneyModal(catId, ds, recId) {
   document.getElementById('mny-rangeto').value = m?(m.rangeTo||''):'';
   document.getElementById('mny-rough').value = m?(m.rough||'early'):'early';
   document.getElementById('mny-interval').value = m?String(m.interval||1):'1';
+  document.getElementById('mny-variable').checked = !!(m && m.variable);
   moneyPaid = m?!!m.paid:false;
   document.getElementById('mny-paiddate').value = m?(m.paidDate||''):'';
   const paidBtn = document.querySelector(`#modal-money .seg-btn[data-mpaid="${moneyPaid?1:0}"]`);
@@ -6967,6 +7086,8 @@ function saveMoneyRec() {
     shortName: document.getElementById('mny-short').value.trim(),
     memberId: (document.getElementById('mny-member')||{}).value || '',
     interval: parseInt(document.getElementById('mny-interval').value)||1,
+    variable: moneyRepeat==='monthly' && document.getElementById('mny-variable').checked,
+    amounts: moneyEditing ? (moneyEditing.amounts||{}) : {},
     isExpense: moneyIsExpense,
     account: moneyIsExpense ? ((document.getElementById('mny-account')||{}).value||'') : '',
     businessRatio: moneyIsExpense ? (parseFloat(document.getElementById('mny-ratio').value)||100) : 100,
@@ -6975,7 +7096,8 @@ function saveMoneyRec() {
     rangeFrom: parseInt(document.getElementById('mny-rangefrom').value)||0,
     rangeTo: parseInt(document.getElementById('mny-rangeto').value)||0,
     rough: document.getElementById('mny-rough').value,
-    walletId: document.getElementById('mny-wallet').value||'',
+    walletId: (document.getElementById('mny-wallet').value==='__cash') ? '' : (document.getElementById('mny-wallet').value||''),
+    payCash: document.getElementById('mny-wallet').value==='__cash',
     dueHolidayRule: document.getElementById('mny-holrule').value||'none',
     autoCheck: moneyAutoCheck,
     pointTypeId: document.getElementById('mny-pointtype').value||'',
@@ -7039,6 +7161,17 @@ function toggleMoneyPaid(id) {
   mr.paidDate = mr.paid ? todayStr() : '';
   save(); renderAll();
 }
+// 記録をコピーして新しく作る（v68：月2回の習い事など）。日付は空にして選び直してもらう
+function copyMoneyRec() {
+  if (!moneyEditing) return;
+  moneyEditing = null;
+  document.getElementById('money-modal-title').textContent = 'コピーして記録';
+  document.getElementById('mny-delete-btn').style.display = 'none';
+  document.getElementById('mny-copy-btn').style.display = 'none';
+  if (moneyRepeat==='once') { const d = document.getElementById('mny-date'); d.value = ''; setTimeout(()=>d.focus(), 50); }
+  moneyPaid = false;
+  showToast('日付を選んで保存してください');
+}
 function deleteMoneyRec() {
   if (!moneyEditing) return;
   const t = moneyEditing;
@@ -7088,6 +7221,7 @@ function openMoneyCatModal(id) {
   document.getElementById('mc-short').value = mcEditing?(mcEditing.shortName||''):'';
   document.getElementById('mc-delete-btn').style.display = mcEditing?'':'none';
   document.getElementById('mc-type').value = mcType;
+  document.getElementById('mc-infixed').checked = !!(mcEditing && mcEditing.inFixed);
   onMcTypeChange();
   refreshMcPickers();
   openModal('modal-moneycat');
@@ -7104,7 +7238,8 @@ function saveMoneyCat() {
   const name = document.getElementById('mc-name').value.trim();
   if (!name) { showToast('カテゴリ名を入力してください'); return; }
   const data = { name, type:mcType, stamp:mcStamp, color:mcColor, active:true,
-    shortName: document.getElementById('mc-short').value.trim() };
+    shortName: document.getElementById('mc-short').value.trim(),
+    inFixed: document.getElementById('mc-infixed').checked };
   if (mcEditing) Object.assign(mcEditing, data);
   else state.moneyCats.push(Object.assign({id:'mc'+Date.now()}, data));
   save(); closeModal('modal-moneycat'); renderAll(); showToast('保存しました ✓');
@@ -8025,7 +8160,8 @@ function openMoneyCatDetail(id) {
   const c = moneyCatById(id); if (!c) return;
   const TYPE_LBL = { expense:'支出（円）', income:'入金・受取（円）', point:'ポイント獲得', pointuse:'ポイント利用' };
   openDetail({ stamp: stampHTML(moneyCatStamp(c)), name: c.name, sub: TYPE_LBL[c.type]||'支出（円）',
-    rows: [['種類', TYPE_LBL[c.type]||'支出（円）']], onEdit: ()=>openMoneyCatModal(id) });
+    rows: [['種類', TYPE_LBL[c.type]||'支出（円）'], ['固定費の一覧', c.inFixed ? '出す' : '']],
+    extraHTML: statementBtn('cat', id), onEdit: ()=>openMoneyCatModal(id) });
 }
 // 税金・投資のアイコン（未設定なら種類ごとの既定）
 function taxStamp(t) {
@@ -8095,7 +8231,7 @@ function openSubscriptionDetail(id) {
       ['現在の金額', sb.currency==='USD' ? '$'+Math.round(cur).toLocaleString() : fmt(cur)],
       ['ジャンル', subGenre(sb).label],
       ['支払方法', sb.payCash ? '現金' : (w ? w.name : '')],
-      ['還元', sb.point ? `+${Math.round(sb.point).toLocaleString()}${pt?pt.unit:'pt'}${pt?`（${pt.name}）`:''}` : ''],
+      ['還元', sb.pointRate ? `${sb.pointRate}%（今月 +${subPointFor(sb, subActualAmount(sb, todayStr().slice(0,7)).amount).toLocaleString()}${pt?pt.unit:'pt'}）${pt?`（${pt.name}）`:''}` : sb.point ? `+${Math.round(sb.point).toLocaleString()}${pt?pt.unit:'pt'}${pt?`（${pt.name}）`:''}` : ''],
       ['無料期間', sb.trialTo ? `〜${sb.trialTo.replace(/-/g,'/')}` : ''],
       ['家事按分', sb.isExpense && sb.businessRatio ? sb.businessRatio+'%' : ''],
       ['メンバー', mo ? `${mo.icon} ${mo.name}` : ''],
@@ -8155,6 +8291,11 @@ function openChargeTplDetail(id) {
   openDetail({ stamp: stampHTML(featureStamp('charge')), name: t.name, sub: routeText(t.steps||[], true),
     rows: [['手順数', (t.steps||[]).length+'件']], extraHTML: steps, onEdit: ()=>openTemplateEditor(id) });
 }
+function depNetInterest(d) {
+  if (d.actualInterest) return d.actualInterest;
+  if (d.rateNet) return calcInterest(d.amount, d.rateNet, d.startDate, d.endDate);
+  return Math.floor(calcInterest(d.amount, d.rate, d.startDate, d.endDate) * (1-0.20315));
+}
 function openDepositDetail(id) {
   const d = state.deposits.find(x=>x.id===id); if (!d) return;
   const bank = d.bankId?walletById(d.bankId):null;
@@ -8169,6 +8310,8 @@ function openDepositDetail(id) {
       ['預入日', d.startDate ? d.startDate.replace(/-/g,'/') : ''],
       ['満期日', d.endDate ? d.endDate.replace(/-/g,'/') : ''],
       ['利息目安（税引前）', gross ? fmt(gross) : ''],
+      ['税引後の年利', d.rateNet ? d.rateNet+'%' : ''],
+      [d.actualInterest ? '実際の利息' : '利息目安（税引後）', (d.actualInterest || gross) ? fmt(depNetInterest(d)) : ''],
       ['メンバー', mo ? `${mo.icon} ${mo.name}` : ''],
     ], memo: d.memo, onEdit: ()=>openDepositModal(id) });
 }
@@ -8236,8 +8379,8 @@ function rateBadge(rate) {
 // ── 種別デフォルトスタンプ ──
 let tsEditingType = null;
 // 機能ごとのスタンプ（v41：チャージなど自動生成される記録の絵文字も変更できるように）
-const FEATURE_STAMPS = { charge:'チャージ', pointreward:'ポイント還元', payslip:'給与明細' };
-const FEATURE_STAMP_DEFAULTS = { charge:'coin', pointreward:'✨', payslip:'work' };
+const FEATURE_STAMPS = { charge:'チャージ', pointreward:'ポイント還元', payslip:'給与明細', moneyadd:'お金・ポイントを記録（＋メニュー）', eventadd:'予定・メモを追加（＋メニュー）' };
+const FEATURE_STAMP_DEFAULTS = { charge:'coin', pointreward:'✨', payslip:'work', moneyadd:'wallet', eventadd:'star' };
 function featureStamp(key) {
   const fs = state.settings.featureStamps || {};
   return fs[key] || FEATURE_STAMP_DEFAULTS[key] || '💰';
@@ -8439,7 +8582,8 @@ function renderCardPayments() {
   const el = document.getElementById('home-card-list');
   if (!el) return;
   // 家族カードは本会員カードの引落にまとめて請求されるため一覧に出さない（カレンダーと同じ）v51
-  const list = cardPaymentsInMonth(calYear, calMonth).filter(p=>!p.wallet.familyCard);
+  const list = cardPaymentsInMonth(calYear, calMonth).filter(p=>!p.wallet.familyCard)
+    .sort((a,b)=>(a.date||'').localeCompare(b.date||''));   // 引落日の順（v68）
   if (!list.length) { el.innerHTML = '<div class="empty"><div class="empty-text">クレジットカードに締め日・支払日を設定すると、支払予定がここに出ます</div></div>'; return; }
   el.innerHTML = list.map(p=>`
     <div class="job-sum-row" style="${p.wallet.familyCard?'opacity:0.5':''}">
@@ -8449,7 +8593,7 @@ function renderCardPayments() {
       <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
         <div style="text-align:right;${p.wallet.familyCard?'opacity:0.55':''}">
           ${p.noPayment
-            ? `<div style="font-size:11.5px;color:var(--text-secondary)">支払なし</div>`
+            ? `<span class="tag tag-none">支払なし</span>`
             : (p.fixed
               ? `<div class="mono" style="font-size:13px;color:${state.settings.colorExpense};font-weight:600;${p.paid?'':'opacity:'+((state.settings.unfixedOpacity||55)/100)}">-${fmt(Math.max(0,(p.amount||0)-(p.redeem||0))).slice(1)}</div>`
                  + (p.redeem?`<div style="font-size:9.5px;color:var(--text-secondary)">請求${fmt(p.amount)}−充当${fmt(p.redeem)}</div>`:'')
@@ -10219,10 +10363,24 @@ function removeSbActual(ym){ delete sbActuals[ym]; delete sbOverrides[ym]; rende
 // ── 定期的な支払い：この月だけの入力（v60）──
 // 水道代のように毎回金額と引落日が違うもの、習い事のように日が変わる・お休みがあるものを、
 // カレンダーの項目や年月ごとの明細から1タップで入力する
-let smSubId = '', smYm = '';
+let smSubId = '', smYm = '', smMoneyId = '', smMoneyDs = '';
+// お金のくり返し記録の「この回」（v68）：金額・お休み
+function openMoneyOccur(id, ds) {
+  const mr = state.moneyRecs.find(x=>x.id===id); if (!mr) return;
+  smMoneyId = id; smMoneyDs = ds; smSubId = '';
+  const ym = ds.slice(0,7);
+  document.getElementById('sm-title').textContent = `${mr.name || (moneyCatById(mr.catId)||{}).name || '記録'}　${+ym.slice(0,4)}年${+ym.slice(5,7)}月`;
+  document.getElementById('sm-amount').value = (mr.amounts||{})[ym] || '';
+  document.getElementById('sm-amount').placeholder = String(mr.amount||'');
+  document.getElementById('sm-date').value = ds; document.getElementById('sm-date').disabled = true;
+  document.getElementById('sm-skip').checked = false;
+  document.getElementById('sm-note').textContent = `通常は ${fmt(mr.amount||0)}。この回の金額を入れます（空欄にすると通常の金額）。日付を変えたいときは「編集」から。`;
+  openModal('modal-submonth');
+}
 function openSubMonth(id, ym) {
   const sb = state.subscriptions.find(x=>x.id===id); if (!sb) return;
-  smSubId = id; smYm = ym;
+  smSubId = id; smYm = ym; smMoneyId = '';
+  document.getElementById('sm-date').disabled = false;
   const y=+ym.slice(0,4), m=+ym.slice(5,7)-1;
   const ov = (sb.overrides||{})[ym] || {};
   const act = (sb.actuals||{})[ym];
@@ -10236,6 +10394,17 @@ function openSubMonth(id, ym) {
   openModal('modal-submonth');
 }
 function saveSubMonth() {
+  if (smMoneyId) {
+    const mr = state.moneyRecs.find(x=>x.id===smMoneyId); if (!mr) return;
+    const ym = smMoneyDs.slice(0,7);
+    const amt = parseFloat(document.getElementById('sm-amount').value)||0;
+    mr.amounts = mr.amounts || {};
+    if (amt) mr.amounts[ym] = amt; else delete mr.amounts[ym];
+    if (document.getElementById('sm-skip').checked) mr.skipDates = (mr.skipDates||[]).concat([smMoneyDs]);
+    save(); closeModal('modal-submonth'); renderAll();
+    if (document.getElementById('modal-statement').classList.contains('open') && stCur) openStatement(stCur.kind, stCur.id);
+    showToast('保存しました ✓'); return;
+  }
   const sb = state.subscriptions.find(x=>x.id===smSubId); if (!sb) return;
   const y=+smYm.slice(0,4), m=+smYm.slice(5,7)-1;
   const amt = parseFloat(document.getElementById('sm-amount').value)||0;
@@ -10254,6 +10423,12 @@ function saveSubMonth() {
   showToast(date && date.slice(0,7)!==smYm ? '保存しました（日付はこの月の中だけ変更できます）' : '保存しました ✓');
 }
 function clearSubMonth() {
+  if (smMoneyId) {
+    const mr = state.moneyRecs.find(x=>x.id===smMoneyId); if (!mr) return;
+    if (mr.amounts) delete mr.amounts[smMoneyDs.slice(0,7)];
+    if (mr.skipDates) mr.skipDates = mr.skipDates.filter(d=>d!==smMoneyDs);
+    save(); closeModal('modal-submonth'); renderAll(); showToast('通常の金額に戻しました'); return;
+  }
   const sb = state.subscriptions.find(x=>x.id===smSubId); if (!sb) return;
   if (sb.actuals) delete sb.actuals[smYm];
   if (sb.overrides) delete sb.overrides[smYm];
@@ -10287,6 +10462,18 @@ function subCycleText(sb) {
     return `${n}か月ごと（${ms.sort((a,b)=>a-b).join('・')}月）`;
   }
   return '毎月';
+}
+// 還元ポイント（v68）：還元率があれば金額×率、なければ固定ポイント
+function subPointFor(sb, amt) {
+  if (sb.pointRate) return Math.floor((amt||0) * sb.pointRate / 100);
+  return sb.point||0;
+}
+// 「毎回金額が変わる」の目安（v68）：入れた実額の最小〜最大
+function subAmountRangeText(sb) {
+  const v = Object.values(sb.actuals||{}).map(Number).filter(x=>x>0);
+  if (!v.length) return '金額は毎回入力';
+  const mn = Math.min(...v), mx = Math.max(...v);
+  return mn===mx ? fmt(mn) : `${fmt(mn)}〜${fmt(mx).slice(1)}`;
 }
 function subActualAmount(sb, ym) {
   const a = (sb.actuals||{})[ym];
@@ -10402,6 +10589,7 @@ function openSubscriptionModal(id) {
   document.getElementById('sb-amount').value = sb?sb.amount:'';
   document.getElementById('sb-day').value = sb?String(sb.day||1):'1';
   document.getElementById('sb-point').value = sb?(sb.point||''):'';
+  document.getElementById('sb-pointrate').value = sb?(sb.pointRate||''):'';
   document.getElementById('sb-trial-from').value = sb?(sb.trialFrom||''):'';
   document.getElementById('sb-trial-to').value = sb?(sb.trialTo||''):'';
   document.getElementById('sb-memo').value = sb?(sb.memo||''):'';
@@ -10454,6 +10642,7 @@ function saveSubscription() {
     stamp: document.getElementById('sb-stamp').value.trim(),
     variable: document.getElementById('sb-variable').checked,
     point: parseFloat(document.getElementById('sb-point').value)||0,
+    pointRate: parseFloat(document.getElementById('sb-pointrate').value)||0,
     pointTypeId: document.getElementById('sb-pointtype').value||'',
     trialFrom: document.getElementById('sb-trial-from').value||'',
     trialTo: document.getElementById('sb-trial-to').value||'',
@@ -10534,7 +10723,7 @@ function subscriptionItemsOn(ds) {
         cardPay: (wid && walletById(wid) && walletById(wid).type==='card') ? cardPayDateForUse(walletById(wid), ds) : '',
         sub:`${subGenre(sb).label}${(sb.cycle||'monthly')==='yearly'?'（年額）':''}${ov.date?' / 日付変更':''}${(wid && walletById(wid) && walletById(wid).type==='card' && cardPayDateForUse(walletById(wid), ds))?` / ${cardPayDateForUse(walletById(wid), ds).slice(5).replace('-','/')} カード引落`:''}${wid?' / '+payMethodName(wid):''}${isUSD?' / USD':''}${act.isActual?' / 確定額':''}`,
         amount:0, subAmount:amt, subUSD:isUSD, walletAt: (wid==='__cash' ? '' : wid),
-        subPoint:sb.point||0, subPtUnit:(pt?pt.unit:'pt'), memo:sb.memo||'', ref:sb });
+        subPoint: subPointFor(sb, isUSD ? 0 : amt), subPtUnit:(pt?pt.unit:'pt'), memo:sb.memo||'', ref:sb });
     }
   });
   return out;
@@ -10542,7 +10731,7 @@ function subscriptionItemsOn(ds) {
 function renderSubscriptionList() {
   const el = document.getElementById('subscription-list');
   if (!el) return;
-  if (!state.subscriptions.filter(sb=>inCurrentMember(sb)).length) { el.innerHTML='<div class="empty"><div class="empty-icon">🔁</div><div class="empty-text">「＋」からサブスク・公共料金・ジムなどを登録できます</div></div>'; return; }
+  if (!state.subscriptions.filter(sb=>inCurrentMember(sb)).length && !moneyCatFixedHTML()) { el.innerHTML='<div class="empty"><div class="empty-icon">🔁</div><div class="empty-text">「＋」からサブスク・公共料金・ジムなどを登録できます</div></div>'; return; }
   const list = sortByOrder(state.subscriptions.filter(sb=>inCurrentMember(sb)));
   const total = list.filter(sb=>!subEnded(sb) && (sb.cycle||'monthly')==='monthly' && sb.currency!=='USD')
     .reduce((a,sb)=>a+subAmountAt(sb, todayStr().slice(0,7)),0);
@@ -10554,8 +10743,25 @@ function renderSubscriptionList() {
     const head = (!isSortMode('subs') && g!==lastG) ? `<div style="font-size:11.5px;font-weight:700;color:var(--text-secondary);margin:10px 2px 4px">${g.stamp} ${g.label}</div>` : '';
     lastG = g;
     return head + subRowHTML(sb, idx, arr);
-  }).join('');
+  }).join('') + moneyCatFixedHTML();
   enableDrag('subscription-list', state.subscriptions, 'subs');
+}
+// 「固定費の一覧に出す」にしたお金のカテゴリ（v68：習い事を1回ずつ記録・年金など）
+function moneyCatFixedHTML() {
+  const cats = state.moneyCats.filter(c=>c.inFixed && c.active!==false);
+  if (!cats.length) return '';
+  const ym = todayStr().slice(0,7), y=+ym.slice(0,4), m=+ym.slice(5,7)-1;
+  const inMonth = moneyRecsInMonth(y, m);
+  return `<div style="font-size:11.5px;font-weight:700;color:var(--text-secondary);margin:14px 2px 4px">📝 お金の記録から</div>` + cats.map(c=>{
+    const rs = inMonth.filter(r=>r.catId===c.id && inCurrentMember(r));
+    const sum = rs.reduce((a,r)=>a+(r.amount||0),0);
+    const inc = c.type==='income';
+    return `<div class="job-item tapable" onclick="openStatement('cat','${c.id}')">
+      <span style="width:28px;text-align:center;flex-shrink:0">${stampHTML(moneyCatStamp(c))}</span>
+      <div class="job-item-body"><div class="job-item-name">${escapeHTML(c.name)}${inc?' <span class="badge-sm bd-rate">収入</span>':''}</div>
+        <div class="job-item-sub">今月 ${rs.length ? `${rs.length}回・<b class="mono" style="color:${inc?state.settings.colorPayday:state.settings.colorExpense}">${inc?'+':'-'}${fmt(sum).slice(1)}</b>` : '<span class="tag tag-none">記録なし</span>'}　年月ごとの明細 ›</div></div>
+    </div>`;
+  }).join('');
 }
 function subRowHTML(sb, idx, list) {
     const w = sb.walletId?walletById(sb.walletId):null;
@@ -10567,14 +10773,57 @@ function subRowHTML(sb, idx, list) {
       ${orderBtnsHTML('moveSubscription', sb.id, idx, list.length, 'subs')}
       <span style="width:28px;text-align:center;font-size:21px;flex-shrink:0">${escapeHTML(subStamp(sb))}</span>
       <div class="job-item-body"><div class="job-item-name">${escapeHTML(sb.name)}${inTrial?' <span class="badge-sm bd-limit">無料期間中</span>':''}${ended?' <span class="badge-sm bd-type">解約済</span>':''}</div>
-        <div class="job-item-sub">${sb.currency==='USD'?'$'+Math.round(curAmt).toLocaleString():fmt(curAmt)} / ${subCycleText(sb)}${sb.day>=99?'末':sb.day}日${sb.payCash?' / 現金':(w?' / '+escapeHTML(w.name):'')}${(sb.history||[]).length?` / 変更${sb.history.length}件`:''}</div>
-        ${sb.point?`<div class="limit-line">還元 <b>+${Math.round(sb.point).toLocaleString()}${pt?pt.unit:'pt'}</b>${pt?`（${escapeHTML(pt.name)}）`:''}</div>`:''}
+        <div class="job-item-sub">${(sb.variable && !curAmt) ? subAmountRangeText(sb) : sb.currency==='USD'?'$'+Math.round(curAmt).toLocaleString():fmt(curAmt)} / ${subCycleText(sb)}${sb.day>=99?'末':sb.day}日${sb.payCash?' / 現金':(w?' / '+escapeHTML(w.name):'')}${(sb.history||[]).length?` / 変更${sb.history.length}件`:''}</div>
+        ${(sb.point||sb.pointRate)?`<div class="limit-line">還元 <b>${sb.pointRate?sb.pointRate+'%・':''}+${subPointFor(sb, subActualAmount(sb, todayStr().slice(0,7)).amount).toLocaleString()}${pt?pt.unit:'pt'}</b>${pt?`（${escapeHTML(pt.name)}）`:''}</div>`:''}
         ${sb.trialTo?`<div class="limit-line">無料期間 〜${sb.trialTo.replace(/-/g,'/')}</div>`:''}</div>
     </div>`;
 }
 
 // ── 立て替え ──
-let lendEditing=null, lendDir='lent', lendSettled=false;
+let lendEditing=null, lendDir='lent', lendSettled=false, lendItems=[];
+// 立て替えの内訳（v68）
+function renderLendItems() {
+  const el = document.getElementById('ld-items'); if (!el) return;
+  el.innerHTML = lendItems.map((it,i)=>`<div style="display:flex;gap:6px;margin-bottom:6px">
+      <input type="text" value="${escapeHTML(it.name||'')}" placeholder="品目" style="flex:1" oninput="lendItems[${i}].name=this.value">
+      <input type="number" inputmode="numeric" value="${it.amount||''}" placeholder="金額" style="width:96px" oninput="lendItems[${i}].amount=parseFloat(this.value)||0;syncLendItemsTotal()">
+      <button class="pat-del" onclick="lendItems.splice(${i},1);renderLendItems();syncLendItemsTotal()">✕</button></div>`).join('')
+    + (lendItems.length ? `<div style="font-size:12px;color:var(--text-secondary);text-align:right;margin-bottom:6px">合計 <b class="mono" id="ld-items-total">${fmt(lendItems.reduce((a,x)=>a+(x.amount||0),0))}</b></div>` : '');
+  document.getElementById('ld-amount').readOnly = lendItems.length>0;
+}
+function syncLendItemsTotal() {
+  if (!lendItems.length) { document.getElementById('ld-amount').readOnly = false; return; }
+  const t = lendItems.reduce((a,x)=>a+(x.amount||0),0);
+  document.getElementById('ld-amount').value = t || '';
+  const el = document.querySelector('#ld-items #ld-items-total'); if (el) el.textContent = fmt(t);
+}
+function addLendItem() {
+  if (!lendItems.length) {
+    const a = parseFloat(document.getElementById('ld-amount').value)||0;
+    const n = document.getElementById('ld-name').value.trim();
+    if (a) lendItems.push({ name:n, amount:a });
+  }
+  lendItems.push({ name:'', amount:0 });
+  renderLendItems(); syncLendItemsTotal();
+}
+function onLendWhoMember() {
+  const v = document.getElementById('ld-whomember').value;
+  const m = v ? memberById(v) : null;
+  if (m) document.getElementById('ld-who').value = m.name;
+}
+// 表示用の立て替え一覧（v68）：相手がメンバーの記録は、そのメンバーを表示中なら逆向きで含める
+function lendsForView() {
+  const cur = currentMemberId();
+  const out = state.lends.filter(l=>inCurrentMember(l));
+  if (cur!=='all') state.lends.forEach(l=>{
+    if (l.whoMemberId===cur && !inCurrentMember(l)) {
+      const o = memberById(l.memberId || selfMemberId());
+      out.push(Object.assign({}, l, { dir: l.dir==='lent' ? 'borrowed' : 'lent', who: o ? o.name : l.who, _mirror: true }));
+    }
+  });
+  return out;
+}
+function realLend(l) { return state.lends.find(x=>x.id===l.id) || l; }
 function setLendDir(v,el){ lendDir=v;
   document.querySelectorAll('#modal-lend .seg-btn[data-ld]').forEach(b=>b.classList.remove('active')); el.classList.add('active'); }
 function setLendSettled(v,el){ lendSettled=v;
@@ -10626,8 +10875,9 @@ function removeLendPreset(kind, val) {
 }
 // 立て替えの詳細シート（メモが見えないため v46 で追加）
 function openLendDetail(id) {
-  const l = state.lends.find(x=>x.id===id); if (!l) return;
+  const l = lendsForView().find(x=>x.id===id) || state.lends.find(x=>x.id===id); if (!l) return;
   const mo = (state.members.length>=2 && l.memberId) ? memberById(l.memberId) : null;
+  const wm = l.whoMemberId ? memberById(l.whoMemberId) : null;
   openDetail({
     stamp: '<span style="font-size:20px">🤝</span>',
     name: (l.who||'—') + (l.name?`　${l.name}`:''),
@@ -10639,10 +10889,12 @@ function openLendDetail(id) {
       ['相手', l.who],
       ['内容', l.name],
       ['メンバー', mo ? `${mo.icon} ${mo.name}` : ''],
+      ['相手（メンバー）', wm ? `${wm.icon} ${wm.name}${l._mirror?'（相手の記録を逆向きで表示）':''}` : ''],
       ['精算', l.settled ? `${(l.settledDate||'').replace(/-/g,'/')}${l.settleGroupId?'（まとめて精算）':''}` : ''],
     ],
-    extraHTML: l.settleGroupId && (state.lendSettlements||[]).some(g=>g.id===l.settleGroupId)
-      ? `<button class="btn btn-ghost btn-block" style="margin-top:10px" onclick="openLendSettlement('${l.settleGroupId}')">まとめて精算の記録を見る</button>` : '',
+    extraHTML: ((l.items||[]).length ? `<div style="margin-top:10px;font-size:11.5px;color:var(--text-secondary)">内訳</div>` + l.items.map(it=>`<div class="detail-row"><span class="dr-label">${escapeHTML(it.name||'—')}</span><span class="dr-val mono">${fmt(it.amount||0)}</span></div>`).join('') : '') +
+      (l.settleGroupId && (state.lendSettlements||[]).some(g=>g.id===l.settleGroupId)
+      ? `<button class="btn btn-ghost btn-block" style="margin-top:10px" onclick="openLendSettlement('${l.settleGroupId}')">まとめて精算の記録を見る</button>` : ''),
     memo: l.memo,
     onEdit: ()=>openLendModal(id),
   });
@@ -10660,6 +10912,11 @@ function openLendModal(id, presetWho) {
   document.getElementById('ld-settledate').value = l?(l.settledDate||''):'';
   document.getElementById('ld-memo').value = l?(l.memo||''):'';
   document.getElementById('ld-delete-btn').style.display = l?'':'none';
+  lendItems = l && l.items ? l.items.map(x=>Object.assign({}, x)) : [];
+  renderLendItems();
+  { const wm = document.getElementById('ld-whomember');
+    wm.innerHTML = '<option value="">（メンバー以外）</option>' + sortByOrder(state.members).map(m=>`<option value="${m.id}">${m.icon} ${escapeHTML(m.name)}</option>`).join('');
+    wm.value = l ? (l.whoMemberId||'') : '';}
   const db=document.querySelector(`#modal-lend .seg-btn[data-ld="${lendDir}"]`); if(db) setLendDir(lendDir,db);
   const sb=document.querySelector(`#modal-lend .seg-btn[data-ls="${lendSettled?1:0}"]`); if(sb) setLendSettled(lendSettled,sb);
   renderLendSuggestions();
@@ -10668,9 +10925,15 @@ function openLendModal(id, presetWho) {
 }
 function saveLend() {
   const who = document.getElementById('ld-who').value.trim();
-  const amount = parseFloat(document.getElementById('ld-amount').value)||0;
+  const items = lendItems.filter(x=>(x.amount||0) || (x.name||'').trim()).map(x=>({ name:(x.name||'').trim(), amount:x.amount||0 }));
+  const amount = items.length ? items.reduce((a,x)=>a+x.amount,0) : (parseFloat(document.getElementById('ld-amount').value)||0);
   if (!who || !amount) { showToast('相手と金額を入力してください'); return; }
-  const data = { who, dir:lendDir, name:document.getElementById('ld-name').value.trim(),
+  let nm = document.getElementById('ld-name').value.trim();
+  if (!nm && items.length) nm = items.map(x=>x.name).filter(Boolean).join('・');
+  const whoMemberId = (document.getElementById('ld-whomember')||{}).value || '';
+  const ownerId = (document.getElementById('ld-member')||{}).value || '';
+  if (whoMemberId && whoMemberId===(ownerId||selfMemberId())) { showToast('相手に自分自身は選べません'); return; }
+  const data = { who, dir:lendDir, name:nm, items, whoMemberId,
     amount, date:document.getElementById('ld-date').value||todayStr(),
     settled:lendSettled, settledDate: lendSettled?(document.getElementById('ld-settledate').value||todayStr()):'',
     memberId: (document.getElementById('ld-member')||{}).value || '',
@@ -10701,7 +10964,7 @@ function toggleLendSettled(id) {
 function lendSortKey() { return (state.settings && state.settings.lendSort) || 'new'; }
 function lendDisplayList() {
   const mode = lendSortKey();
-  return [...state.lends].filter(l=>inCurrentMember(l))
+  return lendsForView()
     .sort((a,b)=>(a.settled?1:0)-(b.settled?1:0)
       || (mode==='manual' ? ((a.order??9999)-(b.order??9999)) : 0)
       || (mode==='old' ? (a.date||'').localeCompare(b.date||'') : (b.date||'').localeCompare(a.date||'')));
@@ -10782,7 +11045,7 @@ let lendPersonCur = '', lendPersonRows = [];
 function lendKey(who){ return String(who||'').trim(); }
 function lendPersonSummary() {
   const map = new Map();
-  state.lends.filter(l=>!l.settled && inCurrentMember(l)).forEach(l=>{
+  lendsForView().filter(l=>!l.settled).forEach(l=>{
     const k = lendKey(l.who); if (!k) return;
     if (!map.has(k)) map.set(k, { who:k, lent:0, borrowed:0, count:0, lastDate:'' });
     const g = map.get(k);
@@ -10801,7 +11064,7 @@ function lendNetLabel(net) {
 function openLendPerson(who) {
   const k = lendKey(who);
   const g = lendPersonSummary().find(x=>x.who===k);
-  const items = state.lends.filter(l=>!l.settled && inCurrentMember(l) && lendKey(l.who)===k)
+  const items = lendsForView().filter(l=>!l.settled && lendKey(l.who)===k)
     .sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   if (!g || !items.length) { closeModal('modal-detail'); renderAll(); return; }
   lendPersonCur = k;
@@ -10829,7 +11092,7 @@ function openLendPerson(who) {
 // 相手の未精算をまとめて精算済みにする（差額だけやり取りした場合など）
 function settleLendPerson(who) {
   const k = lendKey(who);
-  const items = state.lends.filter(l=>!l.settled && inCurrentMember(l) && lendKey(l.who)===k);
+  const items = lendsForView().filter(l=>!l.settled && lendKey(l.who)===k).map(realLend);
   if (!items.length) return;
   const g = lendPersonSummary().find(x=>x.who===k) || {net:0};
   const how = g.net>0 ? `差額 ${fmt(g.net)} を受け取った` : g.net<0 ? `差額 ${fmt(-g.net)} を返した` : '相殺した';
@@ -10837,8 +11100,8 @@ function settleLendPerson(who) {
     const d = todayStr();
     // まとめて精算の記録を残す（v54）
     const gid = 'lsg' + Date.now();
-    const lent = items.filter(l=>l.dir==='lent').reduce((a,l)=>a+(+l.amount||0),0);
-    const borrowed = items.filter(l=>l.dir!=='lent').reduce((a,l)=>a+(+l.amount||0),0);
+    const g2 = lendPersonSummary().find(x=>x.who===k) || {lent:0, borrowed:0};
+    const lent = g2.lent, borrowed = g2.borrowed;
     state.lendSettlements = state.lendSettlements || [];
     state.lendSettlements.push({ id: gid, who: k, date: d, ids: items.map(l=>l.id), lent, borrowed, net: lent - borrowed,
       memberId: (items.find(l=>l.memberId)||{}).memberId || '' });
@@ -10849,7 +11112,7 @@ function settleLendPerson(who) {
 function renderLendList() {
   const el = document.getElementById('input-lend-area');
   if (!el) return;
-  const unsettled = state.lends.filter(l=>!l.settled && inCurrentMember(l));
+  const unsettled = lendsForView().filter(l=>!l.settled);
   const lentSum = unsettled.filter(l=>l.dir==='lent').reduce((a,l)=>a+l.amount,0);
   const borSum = unsettled.filter(l=>l.dir==='borrowed').reduce((a,l)=>a+l.amount,0);
   let html = `<div style="display:flex;gap:8px;margin-bottom:10px">
@@ -10895,7 +11158,7 @@ function renderLendList() {
       <div class="job-sum-row drag-item" data-item-id="${l.id}" style="${l.settled?'opacity:0.5':''}">
         <div onclick="toggleLendSettled('${l.id}')" style="width:22px;height:22px;border-radius:6px;border:2px solid ${l.settled?'var(--mint)':'var(--border)'};background:${l.settled?'var(--mint)':'#fff'};flex-shrink:0;display:flex;align-items:center;justify-content:center;cursor:pointer">
           ${l.settled?'<span style="color:#fff;font-size:13px">✓</span>':''}</div>
-        <div class="job-sum-name">${escapeHTML(l.who)}${l.name?` / ${escapeHTML(l.name)}`:''}
+        <div class="job-sum-name">${escapeHTML(l.who)}${l.name?` / ${escapeHTML(l.name)}`:''}${(l.items||[]).length?` <span class="badge-sm bd-type">${l.items.length}点</span>`:''}${l._mirror?' <span class="badge-sm bd-type">相手の記録</span>':''}
           <div class="job-sum-sub">${l.date.slice(5).replace('-','/')}　${l.dir==='lent'?'立て替えた':'立て替えてもらった'}${l.settled&&l.settledDate?` / ${l.settledDate.slice(5).replace('-','/')}${l.settleGroupId?'まとめて':''}精算`:''}</div></div>
         <div style="display:flex;align-items:center;gap:8px">
           <span class="mono" style="font-size:13px;color:${l.dir==='lent'?state.settings.colorIncomeEtc:state.settings.colorExpense};font-weight:600">${fmt(l.amount)}</span>
@@ -11565,8 +11828,11 @@ function updateDepPreview() {
   const int1 = calcInterest(a,r,s1,e1);
   const el = document.getElementById('dep-preview');
   if (!int1) { el.textContent = '金額・年利・期間を入れると利息の目安が出ます'; return; }
-  el.innerHTML = `税引前の利息（目安） <b>${fmt(int1)}</b><br>
-    <span style="font-size:11px">満期受取額（目安）約 ${fmt(a+int1)}　※税金は考慮していません</span>`;
+  const rn = parseFloat(document.getElementById('dep-rate-net').value)||0;
+  const net1 = rn ? calcInterest(a,rn,s1,e1) : Math.floor(int1 * (1-0.20315));
+  const act = parseFloat(document.getElementById('dep-interest').value)||0;
+  el.innerHTML = `税引前の利息（目安） <b>${fmt(int1)}</b>　税引後（目安） <b>${fmt(net1)}</b><br>
+    <span style="font-size:11px">満期受取額 約 ${fmt(a+(act||net1))}${act?'（実際の利息で計算）':rn?'（税引後の年利で計算）':'（税20.315%で計算）'}</span>`;
 }
 function openDepositModal(id) {
   depEditing = id ? state.deposits.find(d=>d.id===id) : null;
@@ -11575,6 +11841,8 @@ function openDepositModal(id) {
   document.getElementById('dep-name').value = d?d.name:'';
   document.getElementById('dep-amount').value = d?d.amount:'';
   document.getElementById('dep-rate').value = d?d.rate:'';
+  document.getElementById('dep-rate-net').value = d?(d.rateNet||''):'';
+  document.getElementById('dep-interest').value = d?(d.actualInterest||''):'';
   document.getElementById('dep-start').value = d?(d.startDate||''):todayStr();
   document.getElementById('dep-end').value = d?(d.endDate||''):'';
   document.getElementById('dep-memo').value = d?(d.memo||''):'';
@@ -11584,7 +11852,7 @@ function openDepositModal(id) {
   fillDepBank();
   if (depMem) depMem.onchange = ()=>fillWalletSelect('dep-bank', document.getElementById('dep-bank').value, '選択', BANK_TYPES, depMem.value);
   document.getElementById('dep-delete-btn').style.display = d?'':'none';
-  ['dep-amount','dep-rate','dep-start','dep-end'].forEach(idd=>{
+  ['dep-amount','dep-rate','dep-rate-net','dep-interest','dep-start','dep-end'].forEach(idd=>{
     const inp=document.getElementById(idd);
     inp.oninput = updateDepPreview; inp.onchange = updateDepPreview;
   });
@@ -11597,6 +11865,8 @@ function saveDeposit() {
   if (!name||!amount) { showToast('名称と預入額を入力してください'); return; }
   const data = { name, bankId:document.getElementById('dep-bank').value,
     amount, rate: parseFloat(document.getElementById('dep-rate').value)||0,
+    rateNet: parseFloat(document.getElementById('dep-rate-net').value)||0,
+    actualInterest: parseFloat(document.getElementById('dep-interest').value)||0,
     startDate: document.getElementById('dep-start').value,
     endDate: document.getElementById('dep-end').value,
     memberId: (document.getElementById('dep-member')||{}).value || '',
@@ -11628,8 +11898,13 @@ function renderDepositList() {
         </div>
       </div>`).join('');
   }
-  const myDeposits = state.deposits.filter(d=>inCurrentMember(d));
+  // 並び順（v68）：預入日（既定）／満期日
+  const dsort = state.settings.depSort || 'start';
+  const myDeposits = state.deposits.filter(d=>inCurrentMember(d)).slice()
+    .sort((a,b)=> dsort==='end' ? ((a.endDate||'9999').localeCompare(b.endDate||'9999')) : ((a.startDate||'').localeCompare(b.startDate||'')));
   if (myDeposits.length) {
+    if (myDeposits.length>=2) html += `<div style="display:flex;gap:6px;margin:8px 0 4px">${[['start','預入日順'],['end','満期日順']].map(([k,lb])=>
+      `<div class="pat-chip${dsort===k?' sel':''}" onclick="state.settings.depSort='${k}';save();renderDepositList()">${lb}</div>`).join('')}</div>`;
     html += myDeposits.map(d=>{
       const bank = d.bankId?walletById(d.bankId):null;
       const int1 = calcInterest(d.amount,d.rate,d.startDate,d.endDate);
@@ -11644,7 +11919,7 @@ function renderDepositList() {
             ${bank?`<span class="badge-sm bd-type">${escapeHTML(bank.name)}</span>`:''}
             ${isMatured?'<span class="badge-sm bd-limit">満期</span>':''}
           </div>
-          <div class="route-note">${fmt(d.amount)}${d.endDate?` ／ 満期 ${d.endDate.replace(/-/g,'/')}`:''}${int1?` ／ 利息目安 ${fmt(int1)}`:''}</div>
+          <div class="route-note">${fmt(d.amount)}${d.startDate?` ／ 預入 ${d.startDate.replace(/-/g,'/')}`:''}${d.endDate?` ／ 満期 ${d.endDate.replace(/-/g,'/')}`:''}${d.actualInterest?` ／ 利息 ${fmt(d.actualInterest)}（実額）`:int1?` ／ 利息目安 ${fmt(depNetInterest(d))}（税引後）`:''}</div>
         </div>
       </div>`;
     }).join('');
@@ -12958,6 +13233,10 @@ if (location.hash === '#rescue') {
   }
 } else {
   bootApp();
+}
+// オフライン対応（v68）：同じフォルダに sw.js があれば登録する（無ければ何もしない）
+if ('serviceWorker' in navigator && location.protocol==='https:' && !navigator.userAgent.includes('jsdom')) {
+  window.addEventListener('load', ()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); });
 }
 </script>
 </body>
