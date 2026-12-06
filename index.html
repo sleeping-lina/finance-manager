@@ -924,7 +924,7 @@ try {
           <div class="settings-row"><span>ID参照チェック（開発用）</span><button class="btn btn-ghost btn-sm" onclick="runIdDiagnostics(true)">実行</button></div>
         </div>
         <div style="text-align:center;font-size:10.5px;color:var(--text-secondary);padding:6px 0 14px;">
-          FinanceManager <span id="ver-footer">v70</span> / schema <span id="schema-footer">33</span> / 祝日データ 2025–2028
+          FinanceManager <span id="ver-footer">v71</span> / schema <span id="schema-footer">33</span> / 祝日データ 2025–2028
           <div id="vp-info" style="margin-top:2px;opacity:.7"></div>
         </div>
       </div>
@@ -1446,7 +1446,7 @@ try {
     </div>
     <div class="form-row">
       <div class="form-group"><label>税引後の年利（%・任意）</label><input type="number" inputmode="decimal" step="0.001" id="dep-rate-net" placeholder="0.278"></div>
-      <div class="form-group"><label>実際の利息（円・任意）</label><input type="number" inputmode="numeric" id="dep-interest" placeholder="分かれば"></div>
+      <div class="form-group"><label>実際の利息（円・任意）</label><input type="number" inputmode="numeric" id="dep-interest" placeholder="確定後に入力"></div>
     </div>
     <div class="field-note">実際の利息は税引後の金額です。預け入れの時点で確定している（明細に書いてある）ならその時に、分からなければ満期後に入れてください。入れると目安の代わりにこちらを表示します。</div>
     <div class="form-row">
@@ -1931,7 +1931,7 @@ try {
       <div id="tax-cover"></div>
       <div class="field-note">国保などを家族分まとめて払う場合に、誰の分かと内訳の年額を入れます。選んだ人の画面にも表示されます。</div></div>
     <div class="form-group member-row" id="tax-payer-row" style="display:none"><label>支払う人</label>
-      <select id="tax-payer"></select>
+      <select id="tax-payer" onchange="onTaxPayerChange()"></select>
       <div class="field-note">家族分をまとめて払う場合、実際に支払う人を選びます。</div></div>
     <div class="form-group member-row" id="tax-for-row" style="display:none"><label>控除を受ける人</label>
       <select id="tax-for"></select></div>
@@ -1953,6 +1953,12 @@ try {
       <select id="tax-account"></select></div>
     <div class="form-group" id="tax-deducttype-row" style="display:none"><label>控除の種類</label>
       <select id="tax-deducttype"></select></div>
+    <div class="form-group" id="tax-deductmode-row" style="display:none"><label>前納した分の控除</label>
+      <select id="tax-deductmode">
+        <option value="paid">支払った年に全額</option>
+        <option value="split">各年の分に分ける（何月分〜を入れた期）</option>
+      </select>
+      <div class="field-note">「各年の分に分ける」は、各期の「何月分から／まで」を入れた期だけを月数で按分します（入れていない期は支払った年）。国民年金の2年前納などで選べます。</div></div>
     <div class="form-group"><label>メモ</label><textarea id="tax-memo" class="memo-area" rows="3" placeholder="通知書番号など"></textarea></div>
   </div>
   <div class="form-actions">
@@ -2407,7 +2413,7 @@ try {
      v34/v35 は本体が1つのブロックだったため、最上位の例外で画面が空・全ボタン無反応・
      バージョン表示が初期値のまま、という復旧不能な状態になった。 -->
 <script>
-window.APP_BOOT_VERSION = '70';
+window.APP_BOOT_VERSION = '71';
 // v49: iOS ホーム画面アプリの高さ補正
 // ステータスバー透過（black-translucent）で起動すると、iOS が画面の高さをステータスバー分だけ短く報告し、
 // フッターが持ち上がって下に白い帯ができることがある。画面の実寸（screen）を使って高さを決める。
@@ -2492,7 +2498,7 @@ window.addEventListener('orientationchange', function(){ setTimeout(window.fixVi
 // ════════════════════════════════════════════════
 //  FinanceManager v4 (schema 3)
 // ════════════════════════════════════════════════
-const APP_VERSION = '70';
+const APP_VERSION = '71';
 const SCHEMA_VERSION = 33;
 const STORAGE_KEY = 'financeManager';
 
@@ -4335,7 +4341,7 @@ function statementData(kind, id) {
     (t.installments||[]).forEach(i=>{
       const d = i.paidDate || i.dueDate; if (!d) return;
       const acc = i.walletId || t.walletId;
-      lines.push({ ym: d.slice(0,7), date: d, label: `第${i.no}期${i.paid?'（支払済）':'（納期限）'}${acc?'・'+walletLabelAt(acc, d):''}${i.memo?'・'+i.memo:''}`, amount: i.amount||0, plan: !i.paid, tap:`openTaxModal('${t.id}')` });
+      lines.push({ ym: d.slice(0,7), date: d, label: `第${i.no}期${i.paid?'（支払済）':'（納期限）'}${taxCoverMonths(i)?'・'+taxCoverText2(i):''}${acc?'・'+walletLabelAt(acc, d):''}${i.memo?'・'+i.memo:''}`, amount: i.amount||0, plan: !i.paid, tap:`openTaxModal('${t.id}')` });
     });
   }
   else if (kind==='taxgrp') {
@@ -4347,7 +4353,7 @@ function statementData(kind, id) {
     ts.forEach(t=>(t.installments||[]).forEach(i=>{
       const d = i.paidDate || i.dueDate; if (!d) return;
       const acc = i.walletId || t.walletId;
-      lines.push({ ym: d.slice(0,7), date: d, label: `${t.year}年度 第${i.no}期${i.paid?'（支払済）':'（納期限）'}${acc?'・'+walletLabelAt(acc, d):''}${i.memo?'・'+i.memo:''}`, amount: i.amount||0, plan: !i.paid, tap:`openTaxModal('${t.id}')` });
+      lines.push({ ym: d.slice(0,7), date: d, label: `${t.year}年度 第${i.no}期${i.paid?'（支払済）':'（納期限）'}${taxCoverMonths(i)?'・'+taxCoverText2(i):''}${acc?'・'+walletLabelAt(acc, d):''}${i.memo?'・'+i.memo:''}`, amount: i.amount||0, plan: !i.paid, tap:`openTaxModal('${t.id}')` });
     }));
   }
   else if (kind==='invest' || kind==='fund') {
@@ -4825,7 +4831,7 @@ function updateFilterBadge() {
   const off = FILTER_DEFS.filter(d=>f[d.key]===false).length;
   el.textContent = off ? `${FILTER_DEFS.length-off}/${FILTER_DEFS.length}` : '';
   el.className = off ? 'filter-count on' : 'filter-count';
-  el.style.color = off ? 'var(--mint-dim)' : '';
+  el.style.color = '';   // v71：以前の文字色（緑）の指定が残っていて、白にならなかった
 }
 // 未確定・未来の項目は薄く表示
 function itemOpacity(x) {
@@ -8352,7 +8358,7 @@ function openTaxDetail(id) {
   const detail = inst.map(i=>{
     const w = i.walletId?walletById(i.walletId):null;
     const acc = i.walletId || t.walletId;
-    return `<div class="detail-row"><span class="dr-label">第${i.no}期${i.dueDate?`（${i.dueDate.replace(/-/g,'/')}）`:''}</span><span class="dr-val">${fmt(i.amount)}${i.paid?' ✓支払済':''}${acc?` / ${escapeHTML(walletLabelAt(acc, i.paidDate||i.dueDate))}`:''}${i.memo?`<br><span style="font-size:11px;color:var(--text-secondary)">${escapeHTML(i.memo)}</span>`:''}</span></div>`;
+    return `<div class="detail-row"><span class="dr-label">第${i.no}期${i.dueDate?`（${i.dueDate.replace(/-/g,'/')}）`:''}</span><span class="dr-val">${fmt(i.amount)}${i.paid?' ✓支払済':''}${acc?` / ${escapeHTML(walletLabelAt(acc, i.paidDate||i.dueDate))}`:''}${(i.memo||taxCoverMonths(i))?`<br><span style="font-size:11px;color:var(--text-secondary)">${escapeHTML([taxCoverText2(i), i.memo||''].filter(Boolean).join('・'))}</span>`:''}</span></div>`;
   }).join('');
   const grpN = state.taxes.filter(x=>taxGroupKey(x)===taxGroupKey(t)).length;
   openDetail({ stamp: `<span style="font-size:22px">${taxStamp(t)}</span>`, name: t.name,
@@ -8609,7 +8615,7 @@ function renderStampHub() {
   const el = document.getElementById('stamphub-body'); if (!el) return;
   const dot = c => c ? `<span style="width:14px;height:14px;border-radius:4px;background:${c};border:1px solid rgba(0,0,0,.08);flex-shrink:0"></span>` : '<span style="width:14px"></span>';
   const row = (st, color, name, onclick) => `<div class="settings-row" style="cursor:pointer" onclick="${onclick}">
-      <span style="display:flex;align-items:center;gap:8px;min-width:0"><span style="width:26px;height:26px;display:flex;align-items:center;justify-content:center;flex-shrink:0">${stampHTML(st)}</span>
+      <span style="display:flex;align-items:center;gap:8px;min-width:0"><span style="width:26px;height:26px;display:flex;align-items:center;justify-content:center;flex-shrink:0">${st ? stampHTML(st) : ''}</span>
       <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHTML(name)}</span></span>
       <span style="display:flex;align-items:center;gap:8px">${dot(color)}<span style="font-size:11px;color:var(--text-secondary)">編集 ›</span></span></div>`;
   const sec = (t, html) => html ? `<div style="font-size:11.5px;font-weight:700;color:var(--text-secondary);margin:14px 0 2px">${t}</div>${html}` : '';
@@ -8619,7 +8625,7 @@ function renderStampHub() {
     + sec('資金置き場（カード・口座など）', sortByOrder(state.wallets).filter(w=>w.active!==false).map(w=>row(walletStamp(w), w.color, w.name + (w.useTypeStamp!==false?'（種類の共通スタンプ）':''), `openWalletModal('${w.id}')`)).join(''))
     + sec('固定費', state.subscriptions.map(sb=>row(subStamp(sb), '', sb.name + (sb.stamp?'':'（ジャンルの共通スタンプ）'), `openSubscriptionModal('${sb.id}')`)).join(''))
     + sec('税金・保険料', state.taxes.slice().sort((a,b)=>(b.year||0)-(a.year||0)).map(t=>row(taxStamp(t), (TAX_PRESETS[t.presetKey]||TAX_PRESETS.other).color, t.name, `openTaxModal('${t.id}')`)).join(''))
-    + sec('ポイントの種類', sortByOrder(state.pointTypes).map(p=>row(p.stamp||'coin', p.color, p.name, `openPointTypeModal('${p.id}')`)).join(''))
+    + sec('ポイントの種類（色だけ）', sortByOrder(state.pointTypes).map(p=>row('', p.color, p.name+'（'+(p.unit||'pt')+'）', `openPointTypeModal('${p.id}')`)).join(''))
     + sec('メンバー', state.members.length>=2 ? sortByOrder(state.members).map(m=>row(m.icon||'🙂', m.color, m.name, `openMemberModal('${m.id}')`)).join('') : '');
 }
 // イラスト（SVG）のスタンプを近い絵文字に置き換える（v70）
@@ -8852,6 +8858,34 @@ function renderCardPayments() {
 // tax: {id, presetKey, name, shortName, year, mode, total, walletId, memo,
 //       installments:[{no, dueDate, amount, paid, paidDate, walletId, memo, point, pointTypeId}]}
 let taxEditing = null, taxInstallments = [], taxAddons = [];
+function taxPayerId() {
+  const p = (document.getElementById('tax-payer')||{}).value || (document.getElementById('tax-member')||{}).value || '';
+  return p || selfMemberId();
+}
+function onTaxPayerChange() {
+  fillWalletSelect('tax-wallet', document.getElementById('tax-wallet').value||'', 'なし（都度払い）', BANK_TYPES, taxPayerId());
+  renderTaxInstallments();
+}
+function taxCoverMonths(ins) {
+  if (!ins.coverFrom || !ins.coverTo) return 0;
+  const n = (+ins.coverTo.slice(0,4) - +ins.coverFrom.slice(0,4))*12 + (+ins.coverTo.slice(5,7) - +ins.coverFrom.slice(5,7)) + 1;
+  return n>0 ? n : 0;
+}
+// 控除を「各年の分に分ける」とき、その年に入る金額（v71）。端数は最後の年に
+function taxInsYearShare(ins, year) {
+  const n = taxCoverMonths(ins);
+  if (!n) return 0;
+  const per = Math.floor((ins.amount||0) / n);
+  let cnt = 0;
+  for (let k=0;k<n;k++) { const ym = ymAdd(ins.coverFrom, k); if (+ym.slice(0,4)===year) cnt++; }
+  let v = per*cnt;
+  if (+ins.coverTo.slice(0,4)===year) v += (ins.amount||0) - per*n;
+  return v;
+}
+function taxCoverText2(ins) {
+  const n = taxCoverMonths(ins);
+  return n ? `${ins.coverFrom.replace('-','/')}〜${ins.coverTo.replace('-','/')}・${n}か月分` : '';
+}
 function renderTaxAddons() {
   const el = document.getElementById('tax-addons'); if (!el) return;
   el.innerHTML = taxAddons.map((a,i)=>`<div class="pat-row"><div class="chg-grid">
@@ -8883,6 +8917,7 @@ function onTaxModeSelChange() {
   const v = document.getElementById('tax-mode-tax').value;
   document.getElementById('tax-account-row').style.display = (v==='expense')?'':'none';
   document.getElementById('tax-deducttype-row').style.display = (v==='deduction')?'':'none';
+  document.getElementById('tax-deductmode-row').style.display = (v==='deduction')?'':'none';
   if (v==='expense') {
     const sel = document.getElementById('tax-account');
     if (!sel.options.length) sel.innerHTML = accountList().map(a=>`<option value="${a.id}">${escapeHTML(a.name)}</option>`).join('');
@@ -9003,12 +9038,17 @@ function renderTaxInstallments() {
         <div><label>納期限</label><input type="date" class="ti-due" value="${ins.dueDate||''}"></div>
         <div><label>金額（円）</label><input type="number" inputmode="numeric" class="ti-amt" value="${ins.amount||''}" placeholder="30000"></div>
       </div>
-      <div style="margin-top:6px"><label style="font-size:11px;color:var(--text-secondary)">メモ（任意）</label><input type="text" class="ti-memo" value="${escapeHTML(ins.memo||'')}" placeholder="例：18か月分（2025年10月〜2027年3月）・付加保険料込み"></div>
+      <div class="chg-grid" style="margin-top:6px">
+        <div><label>何月分から（前納など）</label><input type="month" class="ti-cfrom" value="${ins.coverFrom||''}"></div>
+        <div><label>何月分まで</label><input type="month" class="ti-cto" value="${ins.coverTo||''}"></div>
+      </div>
+      ${(ins.coverFrom&&ins.coverTo)?`<div class="field-note" style="margin:3px 0 0">${taxCoverMonths(ins)}か月分</div>`:''}
+      <div style="margin-top:6px"><label style="font-size:11px;color:var(--text-secondary)">メモ（任意）</label><input type="text" class="ti-memo" value="${escapeHTML(ins.memo||'')}" placeholder="例：付加保険料 8月分（ペイジー）"></div>
       ${ins.paid?'':'<div class="field-note" style="margin:5px 0 0">「支払った」を押すと、支払日・決済方法・獲得ポイントを入力できます。</div>'}
       ${ins.paid?`
       <div class="chg-grid" style="margin-top:6px">
         <div><label>支払日</label><input type="date" class="ti-paiddate" value="${ins.paidDate||''}"></div>
-        <div><label>決済方法</label><select class="ti-wallet">${walOpts(ins.walletId)}</select></div>
+        <div><label>決済方法</label><select class="ti-wallet" id="ti-wallet-${i}"></select></div>
       </div>
       <div class="chg-grid" style="margin-top:6px">
         <div><label>獲得ポイント</label><input type="number" inputmode="numeric" class="ti-point" value="${ins.point||''}" placeholder="150"></div>
@@ -9019,6 +9059,10 @@ function renderTaxInstallments() {
     const i = +row.dataset.i;
     row.querySelector('.ti-due').onchange = e=>taxInstallments[i].dueDate=e.target.value;
     row.querySelector('.ti-memo').oninput = e=>taxInstallments[i].memo=e.target.value;
+    row.querySelector('.ti-cfrom').onchange = e=>{ taxInstallments[i].coverFrom=e.target.value; renderTaxInstallments(); };
+    row.querySelector('.ti-cto').onchange = e=>{ taxInstallments[i].coverTo=e.target.value; renderTaxInstallments(); };
+    // 決済方法は「支払う人」のものだけ・種類ごとにまとめて表示（v71）
+    if (row.querySelector('.ti-wallet')) fillWalletSelect('ti-wallet-'+i, taxInstallments[i].walletId||'', 'なし', null, taxPayerId());
     row.querySelector('.ti-amt').oninput = e=>{
       taxInstallments[i].amount = parseFloat(e.target.value)||0;
       taxInstallments[i]._manual = true;
@@ -9057,6 +9101,7 @@ function openTaxModal(id) {
   onTaxModeSelChange();
   if (t && t.account) document.getElementById('tax-account').value = t.account;
   if (t && t.deductionType) document.getElementById('tax-deducttype').value = t.deductionType;
+  document.getElementById('tax-deductmode').value = (t && t.deductMode) || 'paid';
   fillMemberSelect('tax-member', t?t.memberId:'');
   fillMemberSelect('tax-payer', t?(t.payerId||t.memberId):'');
   fillMemberSelect('tax-for', t?(t.forMemberId||t.memberId):'');
@@ -9093,6 +9138,7 @@ function saveTax() {
     taxMode: document.getElementById('tax-mode-tax').value,
     account: (document.getElementById('tax-account')||{}).value||'',
     deductionType: (document.getElementById('tax-deducttype')||{}).value||'social',
+    deductMode: (document.getElementById('tax-deductmode')||{}).value||'paid',
     memberId: (document.getElementById('tax-member')||{}).value||'',
     payerId: (document.getElementById('tax-payer')||{}).value||'',
     forMemberId: (document.getElementById('tax-for')||{}).value||'',
@@ -10053,16 +10099,21 @@ function renderTaxReport() {
   state.taxes.forEach(t=>{
     if (t.taxMode!=='deduction') return;
     const paid = (t.installments||[]).filter(i=>i.paid && i.amount);
-    const sum = paid.filter(i=>{
+    // v71：「各年の分に分ける」なら、対象月のある期を月数で按分
+    const shareOf = i => {
+      if (t.deductMode==='split' && taxCoverMonths(i)) return taxInsYearShare(i, year);
       const d = i.paidDate || i.dueDate;
-      return d && +d.slice(0,4)===year;
-    }).reduce((a,i)=>a+i.amount,0);
+      return (d && +d.slice(0,4)===year) ? i.amount : 0;
+    };
+    const inYear = paid.filter(i=>shareOf(i));
+    const sum = inYear.reduce((a,i)=>a+shareOf(i),0);
     if (!sum) return;
     taxDeducts.push({ id:'tax:'+t.id, _isTax:true, type:t.deductionType||'social',
       name:t.name, amount:sum, year, certified:true,
       memberId:t.payerId||t.memberId||'',
-      forMemberId:t.forMemberId||t.payerId||t.memberId||'', items:paid.map(i=>({
-        date:i.paidDate||i.dueDate, name:`第${i.no}期`, amount:i.amount, note:'' })) });
+      forMemberId:t.forMemberId||t.payerId||t.memberId||'', items:inYear.map(i=>({
+        date:i.paidDate||i.dueDate, name:`第${i.no}期${i.memo?'（'+i.memo+'）':''}`, amount:shareOf(i),
+        note: (t.deductMode==='split' && taxCoverMonths(i) && shareOf(i)!==i.amount) ? `${fmt(i.amount)}のうち${year}年の分（${taxCoverText2(i)}）` : '' })) });
   });
   const deducts = [...taxDeducts, ...idecoInYear(year), ...state.deductions].filter(d=>{
     if (d.year!==year) return false;
@@ -10988,7 +11039,10 @@ function subscriptionItemsOn(ds) {
         sub:'解約するならこの日まで', amount:0, memo:sb.memo||'', ref:sb });
     }
     // トライアル中は ¥0 で表示（v70：退会中と区別できるように）
-    const inTrial = !!(sb.trialTo && ds <= sb.trialTo);
+    // 無料期間の開始日より前（未加入の時期）は出さない（v71）
+    const trialStart = sb.trialFrom || '';
+    if (sb.trialTo && ds <= sb.trialTo && !(trialStart && ds >= trialStart)) return;
+    const inTrial = !!(sb.trialTo && ds <= sb.trialTo && trialStart && ds >= trialStart);
     // 毎年の場合は指定月のみ
     if (!subChargesInMonth(sb, m+1)) return;
     // 月ごとの変更（v59）：お休み（請求なし）・日付の変更（例：習い事の2回目の日に現金で払う）
