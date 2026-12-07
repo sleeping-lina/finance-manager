@@ -924,7 +924,7 @@ try {
           <div class="settings-row"><span>ID参照チェック（開発用）</span><button class="btn btn-ghost btn-sm" onclick="runIdDiagnostics(true)">実行</button></div>
         </div>
         <div style="text-align:center;font-size:10.5px;color:var(--text-secondary);padding:6px 0 14px;">
-          FinanceManager <span id="ver-footer">v71</span> / schema <span id="schema-footer">33</span> / 祝日データ 2025–2028
+          FinanceManager <span id="ver-footer">v72</span> / schema <span id="schema-footer">33</span> / 祝日データ 2025–2028
           <div id="vp-info" style="margin-top:2px;opacity:.7"></div>
         </div>
       </div>
@@ -1467,6 +1467,9 @@ try {
   <div class="modal-handle-zone"><div class="modal-handle"></div></div>
   <div class="modal-title" id="ts-modal-title">スタンプを選択</div>
   <div id="ts-stamp-area"></div>
+  <div id="ts-color-wrap" style="display:none;margin-top:12px"><div style="font-size:12px;font-weight:700;color:var(--text-secondary);margin-bottom:6px">カレンダーの色</div>
+    <div class="color-picker" id="ts-color-picker"></div>
+    <button class="btn btn-ghost btn-sm" style="margin-top:8px" onclick="resetTypeColor()">標準の色に戻す</button></div>
   <div class="form-actions">
     <button class="btn btn-ghost" onclick="closeModal('modal-typestamp')">閉じる</button>
   </div>
@@ -1668,6 +1671,7 @@ try {
     <div class="form-group member-row" id="wal-member-row" style="display:none"><label>メンバー（名義）</label><select id="wal-member"></select></div>
     <div class="form-group"><label>名称</label><input type="text" id="wal-name" placeholder="例：楽天銀行デビットカード"></div>
     <div class="form-group"><label>支店・口座（任意）</label><input type="text" id="wal-branch" placeholder="例：渋谷支店 普通1234567" oninput="onWalBranchInput()">
+      <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;margin-top:6px"><input type="checkbox" id="wal-showbranch"> 選択肢（決済方法・引落先など）に支店・口座も出す</label>
       <div id="wal-branch-from-row" style="display:none;margin-top:6px"><label style="font-size:11px;color:var(--text-secondary)">変更した年月（この月から新しい支店・口座）</label><input type="month" id="wal-branch-from"></div>
       <div class="field-note">支店や口座を変えたときは、ここを書き換えて「変更した年月」を入れると、前の支店も履歴に残り、明細ではその時の支店で表示します。</div></div>
     <div class="form-group"><label>月表示用の短縮名（任意）</label><input type="text" id="wal-short" placeholder="例：楽天ﾃﾞﾋﾞ"></div>
@@ -1976,6 +1980,9 @@ try {
     <div class="form-row">
       <div class="form-group"><label>ジャンル</label><select id="sb-genre" onchange="onSbGenreChange()"></select></div>
       <div class="form-group"><label>スタンプ（任意）</label><input type="text" id="sb-stamp" maxlength="4" placeholder="🔁" style="text-align:center;font-size:18px"></div>
+      <div class="form-group" style="grid-column:1/-1"><label>カレンダーの色 <span style="font-size:11px;font-weight:400;color:var(--text-secondary)">（選ばなければジャンルの色）</span></label>
+        <div class="color-picker" id="sb-color-picker"></div>
+        <button class="btn btn-ghost btn-sm" style="margin-top:6px" onclick="sbColor='';refreshSbColor()">ジャンルの色に戻す</button></div>
     </div>
     <div class="form-group"><label>名前</label><input type="text" id="sb-name" placeholder="例：Netflix・電気代・ジム"></div>
     <div class="form-group"><label style="display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--text-primary)"><input type="checkbox" id="sb-variable"> 毎回金額が変わる（水道代・電気代など）</label>
@@ -2413,7 +2420,7 @@ try {
      v34/v35 は本体が1つのブロックだったため、最上位の例外で画面が空・全ボタン無反応・
      バージョン表示が初期値のまま、という復旧不能な状態になった。 -->
 <script>
-window.APP_BOOT_VERSION = '71';
+window.APP_BOOT_VERSION = '72';
 // v49: iOS ホーム画面アプリの高さ補正
 // ステータスバー透過（black-translucent）で起動すると、iOS が画面の高さをステータスバー分だけ短く報告し、
 // フッターが持ち上がって下に白い帯ができることがある。画面の実寸（screen）を使って高さを決める。
@@ -2498,7 +2505,7 @@ window.addEventListener('orientationchange', function(){ setTimeout(window.fixVi
 // ════════════════════════════════════════════════
 //  FinanceManager v4 (schema 3)
 // ════════════════════════════════════════════════
-const APP_VERSION = '71';
+const APP_VERSION = '72';
 const SCHEMA_VERSION = 33;
 const STORAGE_KEY = 'financeManager';
 
@@ -3750,7 +3757,7 @@ function dayItems(ds) {
     if (!hit && isCheckVisibleOn(c, ds)) hit = true;
     if (hit) {
       const done = isCheckDone(c);
-      items.push({ kind:'check', stamp:done?featureStamp('checkdone'):featureStamp('checkopen'), color:PALETTE[5], label:(done?'✓ ':'')+c.text, short:(c.shortName||''), sub:'チェックリスト', amount:0, memo:'', ref:c });
+      items.push({ kind:'check', stamp:done?featureStamp('checkdone'):featureStamp('checkopen'), color:featureColor('check'), label:(done?'✓ ':'')+c.text, short:(c.shortName||''), sub:'チェックリスト', amount:0, memo:'', ref:c });
     }
   });
   // お金・ポイント記録（単発 + 毎月くり返し）
@@ -3799,7 +3806,7 @@ function dayItems(ds) {
     if (!inCurrentMember(c)) return;
     if (c.date!==ds) return;
     const t = chargeTotals(c);
-    items.push({ kind:'charge', stamp:featureStamp('charge'), color:PALETTE[2],
+    items.push({ kind:'charge', stamp:featureStamp('charge'), color:featureColor('charge'),
       label: c.name, short:(c.shortName||''), sub: routeText(c.steps||[]),
       amount:0, chargeAmt:t.amt, chargePt:t.pt, memo:c.memo||'', ref:c });
   });
@@ -3817,7 +3824,7 @@ function dayItems(ds) {
       const gd = rule ? grantDateByRule(rule, ins.paidDate) : (w ? calcGrantDate(w, ins.paidDate) : ins.paidDate);
       if (gd !== ds) return;
       const pt = ins.pointTypeId ? pointTypeById(ins.pointTypeId) : null;
-      items.push({ kind:'taxpoint', stamp:featureStamp('pointreward'), color:PALETTE[4],
+      items.push({ kind:'taxpoint', stamp:featureStamp('pointreward'), color:featureColor('taxpoint'),
         label: `${t.name}${t.mode==='lump'?'':` 第${ins.no}期`} 還元`,
         short: (t.shortName||t.name), sub: (w?w.name:'') + (pt?` / ${pt.name}`:''),
         amount:0, taxPoint:ins.point, ptUnit:(pt?pt.unit:'pt'),
@@ -3835,7 +3842,7 @@ function dayItems(ds) {
       const showDate = ins.paid && ins.paidDate ? ins.paidDate : eff;
       if (showDate !== ds) return;
       const unfixed = !ins.paid && !ins.amount;
-      items.push({ kind:'tax', stamp: taxStamp(t), color: pre.color,
+      items.push({ kind:'tax', stamp: taxStamp(t), color: taxPresetColor(TAX_PRESETS[t.presetKey]?t.presetKey:'other'),
         label: t.name + (t.mode==='lump'?'':` 第${ins.no}期`) + (ins.paid?'（支払済）':(unfixed?'（金額未定）':'')),
         short: (t.shortName||pre.name),
         sub: (ins.paid && ins.paidDate
@@ -4341,7 +4348,7 @@ function statementData(kind, id) {
     (t.installments||[]).forEach(i=>{
       const d = i.paidDate || i.dueDate; if (!d) return;
       const acc = i.walletId || t.walletId;
-      lines.push({ ym: d.slice(0,7), date: d, label: `第${i.no}期${i.paid?'（支払済）':'（納期限）'}${taxCoverMonths(i)?'・'+taxCoverText2(i):''}${acc?'・'+walletLabelAt(acc, d):''}${i.memo?'・'+i.memo:''}`, amount: i.amount||0, plan: !i.paid, tap:`openTaxModal('${t.id}')` });
+      lines.push({ ym: d.slice(0,7), date: d, label: `第${i.no}期${i.paid?'（支払済）':'（納期限）'}${(i.payerId&&memberById(i.payerId))?'・'+memberById(i.payerId).name+(i.lend?'が立て替え':'が支払'):''}${taxCoverMonths(i)?'・'+taxCoverText2(i):''}${acc?'・'+walletLabelAt(acc, d):''}${i.memo?'・'+i.memo:''}`, amount: i.amount||0, plan: !i.paid, tap:`openTaxModal('${t.id}')` });
     });
   }
   else if (kind==='taxgrp') {
@@ -4353,7 +4360,7 @@ function statementData(kind, id) {
     ts.forEach(t=>(t.installments||[]).forEach(i=>{
       const d = i.paidDate || i.dueDate; if (!d) return;
       const acc = i.walletId || t.walletId;
-      lines.push({ ym: d.slice(0,7), date: d, label: `${t.year}年度 第${i.no}期${i.paid?'（支払済）':'（納期限）'}${taxCoverMonths(i)?'・'+taxCoverText2(i):''}${acc?'・'+walletLabelAt(acc, d):''}${i.memo?'・'+i.memo:''}`, amount: i.amount||0, plan: !i.paid, tap:`openTaxModal('${t.id}')` });
+      lines.push({ ym: d.slice(0,7), date: d, label: `${t.year}年度 第${i.no}期${i.paid?'（支払済）':'（納期限）'}${(i.payerId&&memberById(i.payerId))?'・'+memberById(i.payerId).name+(i.lend?'が立て替え':'が支払'):''}${taxCoverMonths(i)?'・'+taxCoverText2(i):''}${acc?'・'+walletLabelAt(acc, d):''}${i.memo?'・'+i.memo:''}`, amount: i.amount||0, plan: !i.paid, tap:`openTaxModal('${t.id}')` });
     }));
   }
   else if (kind==='invest' || kind==='fund') {
@@ -7658,7 +7665,7 @@ function fillWalletSelect(elId, selectedId, emptyLabel, types, memberId) {
       const other = (memberId!==undefined && memberId!==null && !usable(w)) ? memberById(w.memberId) : null;
       const suffix = w.closed ? '（解約済）' : (w.active===false ? '（無効）'
         : (other ? `（${other.icon} ${other.name}）` : ''));
-      return `<option value="${w.id}">${escapeHTML(w.name)}${suffix}</option>`;
+      return `<option value="${w.id}">${escapeHTML(w.name)}${(w.showBranch && w.branch)?' '+escapeHTML(w.branch):''}${suffix}</option>`;
     }).join('');
     html += single ? opts : `<optgroup label="${escapeHTML(g.label)}">${opts}</optgroup>`;
   });
@@ -8058,6 +8065,7 @@ function openWalletModal(id, presetType) {
   document.getElementById('wal-name').value = w?w.name:'';
   document.getElementById('wal-short').value = w?(w.shortName||''):'';
   document.getElementById('wal-branch').value = w?(w.branch||''):'';
+  document.getElementById('wal-showbranch').checked = !!(w && w.showBranch);
   document.getElementById('wal-branch-from').value = todayStr().slice(0,7);
   document.getElementById('wal-branch-from-row').style.display = 'none';
   document.getElementById('wal-type').value = w?w.type:(presetType||'bank');
@@ -8173,7 +8181,8 @@ function saveWallet() {
     closingDay: document.getElementById('wal-closing').value||'',
     payDay: document.getElementById('wal-payday').value||'',
     payAccountId: document.getElementById('wal-payaccount').value||'',
-    branch: document.getElementById('wal-branch').value.trim() };
+    branch: document.getElementById('wal-branch').value.trim(),
+    showBranch: document.getElementById('wal-showbranch').checked };
   // 支店・口座の変更履歴（v70）
   if (walEditing && (walEditing.branch||'') && data.branch !== (walEditing.branch||'')) {
     data.branchHistory = (walEditing.branchHistory||[]).concat([{ ym: document.getElementById('wal-branch-from').value || todayStr().slice(0,7), from: walEditing.branch||'', to: data.branch }]);
@@ -8345,6 +8354,8 @@ function taxStamp(t) {
   const k = (t && TAX_PRESETS[t.presetKey]) ? t.presetKey : 'other';
   return taxPresetStamp(k);
 }
+// 選択肢など文字だけの所に出すスタンプ（絵文字ならそのまま・イラストは出せないので省略）
+function stampText(st) { return (st && !STAMPS[st] && st!=='work') ? st + ' ' : ''; }
 function taxPresetStamp(k) { return ((state.settings.taxPresetStamps||{})[k]) || (TAX_PRESETS[k]||TAX_PRESETS.other).stamp; }
 function invStamp(iv) { return (iv && iv.stamp) ? iv.stamp : '📈'; }
 function openTaxDetail(id) {
@@ -8567,6 +8578,14 @@ const FEATURE_STAMPS = { charge:'チャージ', pointreward:'ポイント還元�
 const FEATURE_STAMP_DEFAULTS = { charge:'coin', pointreward:'✨', payslip:'💼', moneyadd:'wallet', eventadd:'star',
   deposit:'bank', invest:'📈', investcard:'💳', investdebit:'💸', duealarm:'⏰', duepaid:'✅', checkopen:'☑️', checkdone:'✅',
   trialend:'⏰', lend:'🤝', job:'yen', payday:'payday', event:'star', moneycat:'📋' };
+// 機能・種類ごとの色（v72）
+const FEATURE_COLORS = { subsc:'固定費（色を決めていないとき）', invest:'積立', investpay:'積立の引落', check:'チェックリスト', charge:'チャージ', taxpoint:'税金のポイント還元', trialend:'無料期間の終了日' };
+const FEATURE_COLOR_DEFAULTS = { subsc:PALETTE[6]||PALETTE[1], invest:PALETTE[4], investpay:PALETTE[5], check:PALETTE[5], charge:PALETTE[2], taxpoint:PALETTE[4], trialend:PALETTE[3] };
+const FEATURE_COLOR_OF = { invest:'invest', investcard:'investpay', investdebit:'investpay', checkopen:'check', checkdone:'check', charge:'charge', trialend:'trialend' };
+function featureColor(k) { return ((state.settings.featureColors||{})[k]) || FEATURE_COLOR_DEFAULTS[k] || PALETTE[0]; }
+function taxPresetColor(k) { return ((state.settings.taxPresetColors||{})[k]) || (TAX_PRESETS[k]||TAX_PRESETS.other).color; }
+function genreColor(k) { return ((state.settings.genreColors||{})[k]) || featureColor('subsc'); }
+function subColor(sb) { return sb.color || genreColor(subGenre(sb).key); }
 function featureStamp(key) {
   const fs = state.settings.featureStamps || {};
   return fs[key] || FEATURE_STAMP_DEFAULTS[key] || '💰';
@@ -8581,14 +8600,16 @@ function renderTypeStampList() {
   if (!el) return;
   const ts = state.settings.typeStamps || defaultTypeStamps();
   const head = t => `<div style="font-size:11.5px;font-weight:700;color:var(--text-secondary);margin:12px 0 2px">${t}</div>`;
-  const row = (key, label, st) => `<div class="settings-row" style="cursor:pointer" onclick="openTypeStampModal('${key}')">
+  const row = (key, label, st) => { const col = typeColorNow(key); return `<div class="settings-row" style="cursor:pointer" onclick="openTypeStampModal('${key}')">
       <span>${label}</span><span style="display:flex;align-items:center;gap:8px">
-        <span style="width:26px;height:26px;display:flex;align-items:center;justify-content:center">${stampHTML(st)}</span>
-        <span style="font-size:11px;color:var(--text-secondary)">変更</span></span></div>`;
+        ${col?`<span style="width:14px;height:14px;border-radius:4px;background:${col};border:1px solid rgba(0,0,0,.08)"></span>`:''}
+        ${st?`<span style="width:26px;height:26px;display:flex;align-items:center;justify-content:center">${stampHTML(st)}</span>`:''}
+        <span style="font-size:11px;color:var(--text-secondary)">変更</span></span></div>`; };
   el.innerHTML = `<div class="field-note" style="margin:0 0 8px">ここは「種類ごとの共通スタンプ」です。仕事・カテゴリ・カードなど<b>1つずつのスタンプと色</b>は、それぞれの編集画面か、下の「スタンプと色の一覧」から変えられます。</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-view btn-sm" onclick="openStampHub()">スタンプと色の一覧（すべて）</button>
     <button class="btn btn-ghost btn-sm" onclick="unifyStampsToEmoji()">イラストのスタンプを絵文字にそろえる</button></div>`
     + head('機能') + Object.keys(FEATURE_STAMPS).map(k=>row('feat:'+k, FEATURE_STAMPS[k], featureStamp(k))).join('')
+    + head('色だけのもの') + ['subsc','taxpoint'].map(k=>row('color:'+k, FEATURE_COLORS[k], '')).join('')
     + head('資金置き場の種類') + Object.keys(WALLET_TYPE_LABEL).map(t=>row(t, WALLET_TYPE_LABEL[t], ts[t]||'💰')).join('')
     + head('固定費のジャンル（スタンプ未設定のとき）') + SUB_GENRES.map(g=>row('genre:'+g.key, g.label, genreStamp(g.key))).join('')
     + head('税金・保険の種類（スタンプ未設定のとき）') + Object.keys(TAX_PRESETS).map(k=>row('taxpre:'+k, TAX_PRESETS[k].name, taxPresetStamp(k))).join('');
@@ -8623,8 +8644,8 @@ function renderStampHub() {
     + sec('仕事', sortByOrder(state.jobs).map(j=>row(j.stamp||featureStamp('job'), j.color, j.name, `openJobModal('${j.id}')`)).join(''))
     + sec('お金のカテゴリ', sortByOrder(state.moneyCats).filter(c=>c.active!==false).map(c=>row(moneyCatStamp(c), c.color, c.name, `openMoneyCatModal('${c.id}')`)).join(''))
     + sec('資金置き場（カード・口座など）', sortByOrder(state.wallets).filter(w=>w.active!==false).map(w=>row(walletStamp(w), w.color, w.name + (w.useTypeStamp!==false?'（種類の共通スタンプ）':''), `openWalletModal('${w.id}')`)).join(''))
-    + sec('固定費', state.subscriptions.map(sb=>row(subStamp(sb), '', sb.name + (sb.stamp?'':'（ジャンルの共通スタンプ）'), `openSubscriptionModal('${sb.id}')`)).join(''))
-    + sec('税金・保険料', state.taxes.slice().sort((a,b)=>(b.year||0)-(a.year||0)).map(t=>row(taxStamp(t), (TAX_PRESETS[t.presetKey]||TAX_PRESETS.other).color, t.name, `openTaxModal('${t.id}')`)).join(''))
+    + sec('固定費', state.subscriptions.map(sb=>row(subStamp(sb), subColor(sb), sb.name + (sb.stamp?'':'（ジャンルの共通スタンプ）'), `openSubscriptionModal('${sb.id}')`)).join(''))
+    + sec('税金・保険料', state.taxes.slice().sort((a,b)=>(b.year||0)-(a.year||0)).map(t=>row(taxStamp(t), taxPresetColor(TAX_PRESETS[t.presetKey]?t.presetKey:'other'), t.name + '（色は種類ごと）', `openTaxModal('${t.id}')`)).join(''))
     + sec('ポイントの種類（色だけ）', sortByOrder(state.pointTypes).map(p=>row('', p.color, p.name+'（'+(p.unit||'pt')+'）', `openPointTypeModal('${p.id}')`)).join(''))
     + sec('メンバー', state.members.length>=2 ? sortByOrder(state.members).map(m=>row(m.icon||'🙂', m.color, m.name, `openMemberModal('${m.id}')`)).join('') : '');
 }
@@ -8647,13 +8668,41 @@ function unifyStampsToEmoji() {
     plan.forEach(f=>f()); save(); renderAll(); renderTypeStampList(); showToast(`${n}か所を絵文字にしました ✓`);
   });
 }
+// 種類ごとの色の保存先（v72）
+function typeColorKey(type) {
+  if (type.startsWith('feat:')) { const c = FEATURE_COLOR_OF[type.slice(5)]; return c ? ['featureColors', c] : null; }
+  if (type.startsWith('color:')) return ['featureColors', type.slice(6)];
+  if (type.startsWith('genre:')) return ['genreColors', type.slice(6)];
+  if (type.startsWith('taxpre:')) return ['taxPresetColors', type.slice(7)];
+  return null;
+}
+function typeColorNow(type) {
+  const k = typeColorKey(type); if (!k) return '';
+  return k[0]==='featureColors' ? featureColor(k[1]) : k[0]==='genreColors' ? genreColor(k[1]) : taxPresetColor(k[1]);
+}
+function refreshTypeColorPicker() {
+  const k = typeColorKey(tsEditingType);
+  document.getElementById('ts-color-wrap').style.display = k ? '' : 'none';
+  document.getElementById('ts-stamp-area').style.display = tsEditingType.startsWith('color:') ? 'none' : '';
+  if (!k) return;
+  renderColorPicker('ts-color-picker', typeColorNow(tsEditingType), c=>{
+    state.settings[k[0]] = state.settings[k[0]] || {}; state.settings[k[0]][k[1]] = c;
+    save(); renderAll(); renderTypeStampList(); refreshTypeColorPicker();
+  });
+}
+function resetTypeColor() {
+  const k = typeColorKey(tsEditingType); if (!k) return;
+  if (state.settings[k[0]]) delete state.settings[k[0]][k[1]];
+  save(); renderAll(); renderTypeStampList(); refreshTypeColorPicker();
+}
 function openTypeStampModal(type) {
   tsEditingType = type;
   const label = type.startsWith('feat:') ? (FEATURE_STAMPS[type.slice(5)]||'')
     : type.startsWith('genre:') ? ((SUB_GENRES.find(g=>g.key===type.slice(6))||{}).label||'')
     : type.startsWith('taxpre:') ? ((TAX_PRESETS[type.slice(7)]||{}).name||'') : (WALLET_TYPE_LABEL[type]||'');
-  document.getElementById('ts-modal-title').textContent = label + ' のスタンプ';
+  document.getElementById('ts-modal-title').textContent = label + (typeColorKey(type) ? ' のスタンプ・色' : ' のスタンプ');
   refreshTypeStampPicker();
+  refreshTypeColorPicker();
   openModal('modal-typestamp');
 }
 function refreshTypeStampPicker() {
@@ -8858,6 +8907,24 @@ function renderCardPayments() {
 // tax: {id, presetKey, name, shortName, year, mode, total, walletId, memo,
 //       installments:[{no, dueDate, amount, paid, paidDate, walletId, memo, point, pointTypeId}]}
 let taxEditing = null, taxInstallments = [], taxAddons = [];
+// 別の人が払って「立て替え」にした期は、立て替えの記録を作る・直す（v72）
+function syncTaxLends(t) {
+  if (!t) return;
+  const owner = t.payerId || t.memberId || selfMemberId();
+  (t.installments||[]).forEach(ins=>{
+    const ex = ins.lendId ? state.lends.find(l=>l.id===ins.lendId) : null;
+    const need = ins.paid && ins.lend && ins.payerId && ins.payerId!==owner && ins.amount;
+    if (need) {
+      const om = memberById(owner);
+      const data = { memberId: ins.payerId, who: om ? om.name : '', whoMemberId: owner, dir:'lent',
+        name: `${t.name} 第${ins.no}期${ins.memo?'（'+ins.memo+'）':''}`, amount: ins.amount, date: ins.paidDate || ins.dueDate, items: [] };
+      if (ex) Object.assign(ex, data);
+      else { const id = 'ld'+Date.now()+ins.no; state.lends.push(Object.assign({ id, settled:false }, data)); ins.lendId = id; }
+    } else if (ex && !ex.settled) {
+      state.lends = state.lends.filter(l=>l.id!==ex.id); delete ins.lendId;
+    }
+  });
+}
 function taxPayerId() {
   const p = (document.getElementById('tax-payer')||{}).value || (document.getElementById('tax-member')||{}).value || '';
   return p || selfMemberId();
@@ -9042,10 +9109,14 @@ function renderTaxInstallments() {
         <div><label>何月分から（前納など）</label><input type="month" class="ti-cfrom" value="${ins.coverFrom||''}"></div>
         <div><label>何月分まで</label><input type="month" class="ti-cto" value="${ins.coverTo||''}"></div>
       </div>
-      ${(ins.coverFrom&&ins.coverTo)?`<div class="field-note" style="margin:3px 0 0">${taxCoverMonths(ins)}か月分</div>`:''}
+      <div class="field-note ti-cmonths" style="margin:3px 0 0">${taxCoverMonths(ins)?taxCoverMonths(ins)+'か月分':''}</div>
       <div style="margin-top:6px"><label style="font-size:11px;color:var(--text-secondary)">メモ（任意）</label><input type="text" class="ti-memo" value="${escapeHTML(ins.memo||'')}" placeholder="例：付加保険料 8月分（ペイジー）"></div>
       ${ins.paid?'':'<div class="field-note" style="margin:5px 0 0">「支払った」を押すと、支払日・決済方法・獲得ポイントを入力できます。</div>'}
       ${ins.paid?`
+      ${state.members.length>=2?`<div class="chg-grid" style="margin-top:6px">
+        <div><label>払った人</label><select class="ti-payer" id="ti-payer-${i}"></select></div>
+        <div style="display:flex;align-items:flex-end"><label style="display:flex;align-items:center;gap:6px;font-size:12px;margin-bottom:8px"><input type="checkbox" class="ti-lend" ${ins.lend?'checked':''}> 立て替え（あとで精算）</label></div>
+      </div>`:''}
       <div class="chg-grid" style="margin-top:6px">
         <div><label>支払日</label><input type="date" class="ti-paiddate" value="${ins.paidDate||''}"></div>
         <div><label>決済方法</label><select class="ti-wallet" id="ti-wallet-${i}"></select></div>
@@ -9059,10 +9130,23 @@ function renderTaxInstallments() {
     const i = +row.dataset.i;
     row.querySelector('.ti-due').onchange = e=>taxInstallments[i].dueDate=e.target.value;
     row.querySelector('.ti-memo').oninput = e=>taxInstallments[i].memo=e.target.value;
-    row.querySelector('.ti-cfrom').onchange = e=>{ taxInstallments[i].coverFrom=e.target.value; renderTaxInstallments(); };
-    row.querySelector('.ti-cto').onchange = e=>{ taxInstallments[i].coverTo=e.target.value; renderTaxInstallments(); };
+    // v72：選んでいる途中で描き直すと iPhone の年月ピッカーが閉じてしまうため、月数の表示だけ書き換える
+    const upd = ()=>{ const n = row.querySelector('.ti-cmonths'); if (n) n.textContent = taxCoverMonths(taxInstallments[i]) ? taxCoverMonths(taxInstallments[i])+'か月分' : ''; };
+    row.querySelector('.ti-cfrom').onchange = e=>{ taxInstallments[i].coverFrom=e.target.value; upd(); };
+    row.querySelector('.ti-cto').onchange = e=>{ taxInstallments[i].coverTo=e.target.value; upd(); };
     // 決済方法は「支払う人」のものだけ・種類ごとにまとめて表示（v71）
-    if (row.querySelector('.ti-wallet')) fillWalletSelect('ti-wallet-'+i, taxInstallments[i].walletId||'', 'なし', null, taxPayerId());
+    // v72：期ごとに「払った人」を選べる。決済方法はその人のもの
+    const insPayer = () => taxInstallments[i].payerId || taxPayerId();
+    if (row.querySelector('.ti-wallet')) fillWalletSelect('ti-wallet-'+i, taxInstallments[i].walletId||'', 'なし', null, insPayer());
+    const py = row.querySelector('.ti-payer');
+    if (py) {
+      py.innerHTML = sortByOrder(state.members).map(m=>`<option value="${m.id}">${m.icon} ${escapeHTML(m.name)}</option>`).join('');
+      py.value = insPayer();
+      py.onchange = e=>{ taxInstallments[i].payerId = e.target.value===taxPayerId() ? '' : e.target.value;
+        taxInstallments[i].walletId = ''; fillWalletSelect('ti-wallet-'+i, '', 'なし', null, insPayer()); };
+    }
+    const lc = row.querySelector('.ti-lend');
+    if (lc) lc.onchange = e=>taxInstallments[i].lend = e.target.checked;
     row.querySelector('.ti-amt').oninput = e=>{
       taxInstallments[i].amount = parseFloat(e.target.value)||0;
       taxInstallments[i]._manual = true;
@@ -9086,7 +9170,7 @@ function openTaxModal(id) {
   taxEditing = id ? state.taxes.find(t=>t.id===id) : null;
   const t = taxEditing;
   document.getElementById('tax-preset').innerHTML = Object.entries(TAX_PRESETS)
-    .map(([k,v])=>`<option value="${k}" ${t&&t.presetKey===k?'selected':''}>${v.stamp} ${v.name}</option>`).join('');
+    .map(([k,v])=>`<option value="${k}" ${t&&t.presetKey===k?'selected':''}>${stampText(taxPresetStamp(k))}${v.name}</option>`).join('');
   document.getElementById('tax-modal-title').textContent = t?'税金・保険料を編集':'税金・保険料を登録';
   document.getElementById('tax-name').value = t?t.name:'';
   document.getElementById('tax-short').value = t?(t.shortName||''):'';
@@ -9106,6 +9190,8 @@ function openTaxModal(id) {
   fillMemberSelect('tax-payer', t?(t.payerId||t.memberId):'');
   fillMemberSelect('tax-for', t?(t.forMemberId||t.memberId):'');
   document.getElementById('tax-prepay').value = t?(t.prepay||''):'';
+  // 前納は各期の「何月分から／まで」で表すので、以前の記録で選んであるときだけ出す（v72）
+  document.getElementById('tax-prepay-row').style.display = (t && t.prepay) ? '' : 'none';
   onTaxPrepayChange();
   fillWalletSelect('tax-wallet', t?(t.walletId||''):'', 'なし（都度払い）', BANK_TYPES,
     (document.getElementById('tax-member')||{}).value || (t?(t.memberId||''):''));
@@ -9147,6 +9233,7 @@ function saveTax() {
     coverMembers: taxCover.filter(c=>c.memberId).map(c=>({ memberId:c.memberId, amount: parseFloat(c.amount)||0 })) };
   if (taxEditing) Object.assign(taxEditing, data);
   else state.taxes.push(Object.assign({id:'tx'+Date.now()}, data));
+  syncTaxLends(taxEditing || state.taxes[state.taxes.length-1]);
   save(); closeModal('modal-tax'); renderAll(); showToast('保存しました ✓');
 }
 // まとめ払いの内訳（v59）
@@ -9234,7 +9321,7 @@ function renderTaxList() {
     const n = (t.installments||[]).length;
     return `<div class="job-item drag-item${isSortMode('taxes')?'':` tapable" onclick="openTaxDetail('${t.id}')`}" data-item-id="${t.id}">
       ${orderBtnsHTML('moveTax', t.id, state.taxes.indexOf(t), state.taxes.length, 'taxes')}
-      <span style="width:28px;text-align:center;font-size:22px;flex-shrink:0">${pre.stamp}</span>
+      <span style="width:28px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0">${stampHTML(taxStamp(t))}</span>
       <div class="job-item-body"><div class="job-item-name">${escapeHTML(t.name)}</div>
         <div class="job-item-sub">${t.year}年度 / ${t.mode==='lump'?'一括':n+'期分割'} / 計${fmt(total)} / ${paidCnt}件支払済${t.walletId?' / 口座振替':''}${(t.coverMembers||[]).length?` / まとめ払い（${t.coverMembers.length}人）`:''}</div>
           ${(t.installments||[]).filter(i=>i.paid).map(i=>{
@@ -10105,15 +10192,21 @@ function renderTaxReport() {
       const d = i.paidDate || i.dueDate;
       return (d && +d.slice(0,4)===year) ? i.amount : 0;
     };
-    const inYear = paid.filter(i=>shareOf(i));
+    // v72：期ごとに払った人で分ける（立て替えにした期は、本来の支払う人の分）
+    const owner = t.payerId || t.memberId || '';
+    const payerOf = i => (i.payerId && !i.lend) ? i.payerId : owner;
+    const payers = [...new Set(paid.filter(i=>shareOf(i)).map(payerOf))];
+    payers.forEach(pid=>{
+    const inYear = paid.filter(i=>shareOf(i) && payerOf(i)===pid);
     const sum = inYear.reduce((a,i)=>a+shareOf(i),0);
     if (!sum) return;
-    taxDeducts.push({ id:'tax:'+t.id, _isTax:true, type:t.deductionType||'social',
-      name:t.name, amount:sum, year, certified:true,
-      memberId:t.payerId||t.memberId||'',
-      forMemberId:t.forMemberId||t.payerId||t.memberId||'', items:inYear.map(i=>({
+    taxDeducts.push({ id:'tax:'+t.id+(pid!==owner?':'+pid:''), _isTax:true, type:t.deductionType||'social',
+      name:t.name + (pid!==owner && memberById(pid) ? `（${memberById(pid).name}が払った分）` : ''), amount:sum, year, certified:true,
+      memberId:pid,
+      forMemberId: pid!==owner ? pid : (t.forMemberId||t.payerId||t.memberId||''), items:inYear.map(i=>({
         date:i.paidDate||i.dueDate, name:`第${i.no}期${i.memo?'（'+i.memo+'）':''}`, amount:shareOf(i),
         note: (t.deductMode==='split' && taxCoverMonths(i) && shareOf(i)!==i.amount) ? `${fmt(i.amount)}のうち${year}年の分（${taxCoverText2(i)}）` : '' })) });
+    });
   });
   const deducts = [...taxDeducts, ...idecoInYear(year), ...state.deductions].filter(d=>{
     if (d.year!==year) return false;
@@ -10912,14 +11005,17 @@ function onSbGenreChange() {
 let sbWalletHist = [];
 function renderSbWalletHist() { const el = document.getElementById('sb-wallet-hist'); if (el) el.innerHTML = methodHistoryHTML(sbWalletHist, 'removeSbWalletHist'); }
 function removeSbWalletHist(i) { sbWalletHist.splice(i,1); renderSbWalletHist(); }
+let sbColor = '';
+function refreshSbColor() { renderColorPicker('sb-color-picker', sbColor, c=>{ sbColor=c; refreshSbColor(); }); }
 function openSubscriptionModal(id) {
   subEditing = id ? state.subscriptions.find(x=>x.id===id) : null;
   const sb = subEditing;
+  sbColor = sb ? (sb.color||'') : ''; refreshSbColor();
   const daySel = document.getElementById('sb-day');
   let h=''; for(let d=1;d<=31;d++) h+=`<option value="${d}">${d}日</option>`;
   h+='<option value="99">末日</option>'; daySel.innerHTML=h;
   document.getElementById('sub-title').textContent = sb?'定期的な支払いを編集':'定期的な支払いを登録';
-  document.getElementById('sb-genre').innerHTML = SUB_GENRES.map(g=>`<option value="${g.key}">${g.stamp} ${g.label}</option>`).join('');
+  document.getElementById('sb-genre').innerHTML = SUB_GENRES.map(g=>`<option value="${g.key}">${stampText(genreStamp(g.key))}${g.label}</option>`).join('');
   document.getElementById('sb-genre').value = sb ? (sb.genre||'subsc') : 'subsc';
   document.getElementById('sb-stamp').value = sb ? (sb.stamp||'') : '';
   document.getElementById('sb-variable').checked = !!(sb && sb.variable);
@@ -10980,6 +11076,7 @@ function saveSubscription() {
     payCash: document.getElementById('sb-wallet').value==='__cash',
     genre: document.getElementById('sb-genre').value || 'subsc',
     stamp: document.getElementById('sb-stamp').value.trim(),
+    color: sbColor,
     variable: document.getElementById('sb-variable').checked,
     point: parseFloat(document.getElementById('sb-point').value)||0,
     pointRate: parseFloat(document.getElementById('sb-pointrate').value)||0,
@@ -11034,7 +11131,7 @@ function subscriptionItemsOn(ds) {
     if (!subActiveAt(sb, ym)) return;
     // トライアル終了日
     if (sb.trialTo === ds) {
-      out.push({ kind:'subtrial', stamp:featureStamp('trialend'), color:PALETTE[3],
+      out.push({ kind:'subtrial', stamp:featureStamp('trialend'), color:featureColor('trialend'),
         label:`${sb.name} 無料期間終了`, short:(sb.shortName||sb.name),
         sub:'解約するならこの日まで', amount:0, memo:sb.memo||'', ref:sb });
     }
@@ -11060,7 +11157,7 @@ function subscriptionItemsOn(ds) {
       const act = inTrial ? { amount:0, isActual:true, base:0, discount:0, zero:true, trial:true } : subActualAmount(sb, ym);
       const amt = act.amount;
       const isUSD = (sb.currency==='USD') && !act.isActual;
-      out.push({ kind:'subsc', stamp:subStamp(sb), color:PALETTE[6]||PALETTE[1],
+      out.push({ kind:'subsc', stamp:subStamp(sb), color:subColor(sb),
         label:`${sb.name}${inTrial?'（無料期間）':act.zero?'（¥0）':''}${sb.variable && !act.isActual ? '（未確定）' : ''}`, short:(sb.shortName||sb.name),
         confirmed: act.isActual, unfixed: !!(sb.variable && !act.isActual), subTrial: inTrial, subZero: act.zero, subBase: act.base, subDiscount: act.discount,
         cardPay: (wid && walletById(wid) && walletById(wid).type==='card') ? cardPayDateForUse(walletById(wid), ds) : '',
@@ -11083,7 +11180,7 @@ function renderSubscriptionList() {
   el.innerHTML = `<div style="text-align:right;font-size:12px;color:var(--text-secondary);margin-bottom:8px">月額合計 <b class="mono" style="font-size:14px;color:${state.settings.colorExpense}">${fmt(total)}</b></div>` +
     list.slice().sort((a,b)=> isSortMode('subs') ? 0 : (SUB_GENRES.indexOf(subGenre(a)) - SUB_GENRES.indexOf(subGenre(b)))).map((sb,idx,arr)=>{
     const g = subGenre(sb);
-    const head = (!isSortMode('subs') && g!==lastG) ? `<div style="font-size:11.5px;font-weight:700;color:var(--text-secondary);margin:10px 2px 4px">${g.stamp} ${g.label}</div>` : '';
+    const head = (!isSortMode('subs') && g!==lastG) ? `<div style="font-size:11.5px;font-weight:700;color:var(--text-secondary);margin:10px 2px 4px;display:flex;align-items:center;gap:4px"><span style="width:18px;height:18px;display:inline-flex">${stampHTML(genreStamp(g.key))}</span>${g.label}</div>` : '';
     lastG = g;
     return head + subRowHTML(sb, idx, arr);
   }).join('') + moneyCatFixedHTML();
@@ -11716,7 +11813,7 @@ function investmentItemsOn(ds) {
     if (d===day) {
       const w = iv.walletId?walletById(iv.walletId):null;
       const br = cfg.brokerId?walletById(cfg.brokerId):null;
-      out.push({ kind:'invest', stamp:featureStamp('invest'), color:PALETTE[4],
+      out.push({ kind:'invest', stamp:featureStamp('invest'), color:featureColor('invest'),
         label:`${iv.name} 積立`, short:(iv.shortName||iv.name||''),
         sub:`${INV_KIND_LABEL[iv.kind]}${br?' / '+br.name:''}${w?' / '+w.name:''}`,
         amount:0, investAmount:cfg.amount, memo:iv.memo||'', ref:iv });
@@ -11729,7 +11826,7 @@ function investmentItemsOn(ds) {
         const pd = info.day>=31 ? dim : Math.min(info.day, dim);
         const raw = dstr(y,m,pd);
         if (adjustPayDate(raw,'after')===ds) {
-          out.push({ kind:'invest', stamp:featureStamp('investcard'), color:PALETTE[5],
+          out.push({ kind:'invest', stamp:featureStamp('investcard'), color:featureColor('investpay'),
             label:`${iv.name} カード引落`, short:(iv.shortName||iv.name||''),
             sub:`${card.name}の請求に合算`,
             amount:0, investAmount:cfg.amount, memo:'', ref:iv });
@@ -11744,7 +11841,7 @@ function investmentItemsOn(ds) {
       const bd = iv.beforeDay>=99 ? dim : Math.min(iv.beforeDay,dim);
       if (d===bd) {
         const w = iv.walletId?walletById(iv.walletId):null;
-        out.push({ kind:'invest', stamp:featureStamp('investdebit'), color:PALETTE[5],
+        out.push({ kind:'invest', stamp:featureStamp('investdebit'), color:featureColor('investpay'),
           label:`${iv.name} 引落`, short:(iv.name||'').slice(0,6),
           sub:`翌月${nday>=99?'末':nday}日積立分${w?' / '+w.name:''}`,
           amount:0, investAmount:iv.amount, memo:'', ref:iv });
@@ -13260,7 +13357,7 @@ function autoCheckItems() {
       const showYm = ins.paid && ins.paidDate ? ins.paidDate.slice(0,7) : eff.slice(0,7);
       if (showYm !== curYm()) return;
       out.push({ _auto:true, _tax:true, id: t.id+'#'+ins.no,
-        text: `${pre.stamp} ${t.name}${t.mode==='lump'?'':` 第${ins.no}期`}　${ins.amount?fmt(ins.amount):'金額未定'}`,
+        text: `${stampText(taxStamp(t))}${t.name}${t.mode==='lump'?'':` 第${ins.no}期`}　${ins.amount?fmt(ins.amount):'金額未定'}`,
         kind:'auto', date:'', dueDate:eff, done:!!ins.paid, order:-2 });
     });
   });
